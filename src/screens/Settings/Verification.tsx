@@ -34,7 +34,7 @@ import {
   clearKycLastView,
 } from '../../lib/kyc'
 import { isIOS } from '../../lib/browser'
-import { getKycOrigin, isKycMessage } from '../../lib/kycMessage'
+import { getKycOrigin, isKycMessage, isVeriffProgressMessage, isWithinFrame } from '../../lib/kycMessage'
 import {useTranslation, Trans} from 'react-i18next'
 
 type ViewState = 'loading' | 'email' | 'consent' | 'magic-link-sent' | 'registered' | 'webview' | 'status' | 'error'
@@ -78,6 +78,9 @@ export default function Verification() {
   const cooldownRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   const [showIosFallback, setShowIosFallback] = useState(false)
+  // idflow reported that Veriff couldn't start (session request failed or timed out, or its scripts were blocked)
+  const [veriffFailed, setVeriffFailed] = useState(false)
+  const showFallback = showIosFallback || veriffFailed
   const [iframeLoaded, setIframeLoaded] = useState(false)
   const iframeRef = useRef<HTMLIFrameElement>(null)
   const loadTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -231,7 +234,20 @@ export default function Verification() {
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
       const expectedOrigin = getKycOrigin(webviewUrl || getKycWebviewUrl())
-      if (event.origin !== expectedOrigin || event.source !== iframeRef.current?.contentWindow || !isKycMessage(event.data)) return
+      if (event.origin !== expectedOrigin || !isKycMessage(event.data)) return
+      const kycFrame = iframeRef.current?.contentWindow
+      if (event.source !== kycFrame) {
+        // Only Veriff progress is accepted from idflow's nested Veriff page; everything else must come from the KYC iframe itself
+        if (!isVeriffProgressMessage(event.data) || !isWithinFrame(event.source, kycFrame)) return
+      }
+      if (event.data.type === 'kyc-veriff-error') {
+        setVeriffFailed(true)
+        return
+      }
+      if (event.data.type === 'kyc-veriff-ready') {
+        setVeriffFailed(false)
+        return
+      }
       if (!iframeLoaded) {
         setIframeLoaded(true)
         setShowIosFallback(false)
@@ -363,6 +379,7 @@ export default function Verification() {
   const handleRetry = () => {
     clearKycLastView()
     setShowIosFallback(false)
+    setVeriffFailed(false)
     setIframeLoaded(false)
     setEmail('')
     setEmailError('')
@@ -709,6 +726,7 @@ export default function Verification() {
           <button
             onClick={() => {
               clearKycLastView()
+              setVeriffFailed(false)
               setViewState('registered')
             }}
             aria-label='Close verification'
@@ -734,8 +752,8 @@ export default function Verification() {
             ✕
           </button>
           <FlexCol gap='0'>
-            {/* iOS fallback banner */}
-            {showIosFallback ? (
+            {/* Fallback banner: Veriff failed to start (any platform), or the iframe didn't load on iOS */}
+            {showFallback ? (
               <div
                 style={{
                   padding: '1rem',
@@ -750,7 +768,7 @@ export default function Verification() {
                 </div>
                 <div style={{ marginBottom: '1rem' }}>
                   <TextSecondary>
-                    {t('settings.verification.iosIssue')}
+                    {veriffFailed ? t('settings.verification.veriffIssue') : t('settings.verification.iosIssue')}
                   </TextSecondary>
                 </div>
                 <button
@@ -782,7 +800,7 @@ export default function Verification() {
               onError={handleIframeError}
               style={{
                 width: '100%',
-                height: showIosFallback ? 'calc(100vh - 250px)' : 'calc(100vh - 175px)',
+                height: showFallback ? 'calc(100vh - 250px)' : 'calc(100vh - 175px)',
                 border: 'none',
                 borderRadius: '8px',
                 // iOS-specific: ensure visibility and touch handling

@@ -172,6 +172,7 @@
         "unverifText": "Unfortunately, we could not verify your identity. Please try again with valid documents.",
         "troubleLoad": "Having trouble loading verification?",
         "iosIssue": "iOS may have issues with embedded content. Open in Safari for the best experience.",
+        "veriffIssue": "The identity check couldn't start here. Opening it in your browser often fixes this.",
         "openBrowser": "Open in Browser"
     },
     "vtxo":{

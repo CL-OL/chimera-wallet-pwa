@@ -172,6 +172,7 @@
     "unverifText": "Purtroppo non siamo riusciti a verificare la tua identità. Riprova con documenti validi.",
     "troubleLoad": "Problemi nel caricamento della verifica?",
     "iosIssue": "iOS potrebbe avere problemi con i contenuti incorporati. Apri in Safari per un'esperienza ottimale.",
+    "veriffIssue": "La verifica dell'identità non è riuscita ad avviarsi qui. Aprirla nel browser di solito risolve il problema.",
     "openBrowser": "Apri nel browser"
   },
   "vtxo": {

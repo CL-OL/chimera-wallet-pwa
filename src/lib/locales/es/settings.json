@@ -172,6 +172,7 @@
     "unverifText": "Lamentablemente, no pudimos verificar tu identidad. Por favor, inténtalo de nuevo con documentos válidos.",
     "troubleLoad": "¿Tienes problemas para cargar la verificación?",
     "iosIssue": "iOS puede tener problemas con contenido incrustado. Ábrelo en Safari para obtener la mejor experiencia.",
+    "veriffIssue": "La verificación de identidad no pudo iniciarse aquí. Abrirla en tu navegador suele solucionarlo.",
     "openBrowser": "Abrir en el navegador"
   },
   "vtxo": {
