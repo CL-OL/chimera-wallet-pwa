@@ -757,19 +757,22 @@ export default function Verification() {
               <div
                 style={{
                   padding: '1rem',
-                  backgroundColor: 'var(--warning-bg, #fff3cd)',
+                  // Fixed palette colors (not theme colors) so the text stays readable on the light background in dark mode too
+                  backgroundColor: 'var(--yellow-100)',
                   borderRadius: '8px',
                   marginBottom: '1rem',
                   textAlign: 'center',
                 }}
               >
                 <div style={{ marginBottom: '0.5rem' }}>
-                  <Text>{t('settings.verification.troubleLoad')}</Text>
+                  <Text color='yellow-900' medium wrap>
+                    {t('settings.verification.troubleLoad')}
+                  </Text>
                 </div>
                 <div style={{ marginBottom: '1rem' }}>
-                  <TextSecondary>
+                  <Text color='yellow-900' small thin wrap>
                     {veriffFailed ? t('settings.verification.veriffIssue') : t('settings.verification.iosIssue')}
-                  </TextSecondary>
+                  </Text>
                 </div>
                 <button
                   onClick={openInExternalBrowser}
