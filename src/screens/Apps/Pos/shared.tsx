@@ -323,4 +323,4 @@ export function PosCard({
 
 /** Logo of a POS payment method, as on the terminal's method cards. */
 export const methodLogo = (method: PosMethod): string =>
-  method === TRANSFER_METHOD.lightning ? '/images/icons/figma/lightningOrange.svg' : '/images/icons/figma/ArkOrange.svg'
+  method === TRANSFER_METHOD.lightning ? '/images/icons/figma/lightningOrange.svg' : '/images/icons/figma/arkadeLogo.svg'

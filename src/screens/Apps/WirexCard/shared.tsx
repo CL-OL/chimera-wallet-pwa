@@ -616,6 +616,7 @@ export function TransferLayout({
         flexDirection: 'column',
         gap: 12,
         minHeight: 0,
+        overflowX: 'hidden',
         overflowY: 'auto',
         padding: '0 16px calc(16px + env(safe-area-inset-bottom))',
       }}

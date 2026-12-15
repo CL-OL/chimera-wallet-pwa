@@ -27,6 +27,7 @@ export default function OnboardingLayout({ children }: OnboardingLayoutProps) {
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
+        overflowX: 'hidden',
         overflowY: 'auto',
         background: 'linear-gradient(180deg, rgba(31, 59, 219, 1) 0%, rgba(3, 14, 78, 1) 100%)',
         paddingTop: 'calc(2.5rem + env(safe-area-inset-top))',

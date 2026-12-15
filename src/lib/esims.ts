@@ -257,7 +257,7 @@ export const createEsimOrder = async ({
   if (!esim.depositAddress) throw new Error('The order has no payment address')
   const { serverPubKey } = decodeArkAddress(esim.depositAddress)
   if (serverPubKey !== signerPubkey.slice(-64).toLowerCase()) {
-    throw new Error('The payment address belongs to a different Ark server')
+    throw new Error('The payment address belongs to a different Arkade server')
   }
   const value = valueInEur(asset, esimAmountUnits(esim))
   if (value > price * 1.1) throw new Error('The amount asked is more than the eSIM is worth. Please contact support.')

@@ -108,7 +108,7 @@ export default function AppLendasat() {
             case 'bitcoin':
               if (isArkAddress(address)) {
                 await requestApproval({
-                  title: 'Approve Ark payment',
+                  title: 'Approve Arkade payment',
                   details: `Send ${amount.toLocaleString()} sats to ${address}?`,
                 })
                 const txId = await svcWallet?.send({ amount, address })

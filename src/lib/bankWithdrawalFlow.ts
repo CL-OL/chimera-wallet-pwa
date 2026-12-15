@@ -242,7 +242,7 @@ export const fundBankWithdrawal = async ({
   if (depositCryptoAddress) {
     const { serverPubKey } = decodeArkAddress(depositCryptoAddress)
     if (serverPubKey !== signerPubkey.slice(-64).toLowerCase()) {
-      throw new Error('Ramp returned a deposit address for a different Ark server')
+      throw new Error('Ramp returned a deposit address for a different Arkade server')
     }
   }
 

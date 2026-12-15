@@ -110,7 +110,7 @@
         "hideIc": "Hide icon",
         "showIc": "Show icon",
         "fetchingAssDet": "Fetching asset details...",
-        "arkNote": "Ark note",
+        "arkNote": "Arkade note",
         "impAss": "Import Asset",
         "assId": "Asset ID",
         "import": "Import",
@@ -412,7 +412,7 @@
         "payment": {
             "asset": "Bitcoin",
             "qrLabel": "Scan to pay",
-            "arkAddress": "Ark address",
+            "arkAddress": "Arkade address",
             "invoice": "Lightning invoice",
             "waiting": "Waiting for payment…",
             "partial": "Received {{received}} of {{expected}} sats. Waiting for the rest of the payment…",
