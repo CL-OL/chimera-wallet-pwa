@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { generateSecretKey } from 'nostr-tools'
-import { mergeBackupEvents } from '../../lib/backup'
-import { type BackupEvent, NostrStorage, parseNostrRelays } from '../../lib/nostr'
+import { finalizeEvent, generateSecretKey, getPublicKey, Relay, type Event } from 'nostr-tools'
+import { BackupProvider, mergeBackupEvents } from '../../lib/backup'
+import { type BackupEvent, getLegacyNostrRelays, isRelayRefusal, NostrStorage, parseNostrRelays } from '../../lib/nostr'
 import {
   AddressBookEntry,
   AddressType,
@@ -150,5 +150,114 @@ describe('NostrStorage.save', () => {
   it('fails when no relay accepts the event', async () => {
     const failing = [Promise.reject(new Error('down')), Promise.reject(new Error('down'))]
     await expect(storageWith(failing).save('{}')).rejects.toThrow('No Nostr relay accepted the backup')
+  })
+})
+
+describe('legacy relays', () => {
+  it('are read from their own variable, never including a relay still written to', () => {
+    vi.stubEnv('VITE_NOSTR_LEGACY_RELAYS', 'wss://old.example, wss://new.example/ ,https://nope')
+    expect(getLegacyNostrRelays(['wss://new.example'])).toEqual(['wss://old.example'])
+    vi.unstubAllEnvs()
+  })
+
+  it('tell a relay refusing an event from a connection problem', () => {
+    expect(isRelayRefusal(new Error('blocked: this relay only stores Chimera wallet backups'))).toBe(true)
+    expect(isRelayRefusal(new Error('publish timed out'))).toBe(false)
+    expect(isRelayRefusal(new Error('rate-limited: slow down'))).toBe(false)
+    expect(isRelayRefusal('connection failure: connection failed')).toBe(false)
+    expect(isRelayRefusal(new Error("Tried to send message 'x on a closed connection to wss://a."))).toBe(false)
+  })
+})
+
+describe('copying backups off a legacy relay', () => {
+  const walletKey = generateSecretKey()
+  const wallet = getPublicKey(walletKey)
+  const backupEvent = (createdAt: number, p = wallet): Event =>
+    finalizeEvent(
+      {
+        kind: 4,
+        created_at: createdAt,
+        tags: [
+          ['p', p],
+          ['t', 'arkade_backup'],
+        ],
+        content: 'encrypted',
+      },
+      generateSecretKey(),
+    )
+
+  // A relay that answers in pages of `pageSize`, newest first, honouring `until`
+  const fakeRelay = (events: Event[], pageSize: number) => ({
+    subscribe: (filters: { until?: number }[], handlers: { onevent: (e: Event) => void; oneose: () => void }) => {
+      const until = filters[0].until ?? Infinity
+      setTimeout(() => {
+        ;[...events]
+          .sort((a, b) => b.created_at - a.created_at)
+          .filter((e) => e.created_at <= until)
+          .slice(0, pageSize)
+          .forEach(handlers.onevent)
+        handlers.oneose()
+      })
+      return { close: () => {} }
+    },
+    close: vi.fn(),
+  })
+
+  const storage = (publish: (relays: string[], event: Event) => Promise<string>[]) => {
+    const s = new NostrStorage({ pubkey: wallet, relays: ['wss://new'], legacyRelays: ['wss://old'] })
+    ;(s as any).pool = { publish }
+    return s
+  }
+
+  it("copies every page of this wallet's backup events, unchanged, and nothing else", async () => {
+    const mine = [1, 2, 3, 4, 5].map((t) => backupEvent(t))
+    const other = backupEvent(6, getPublicKey(generateSecretKey()))
+    const relay = fakeRelay([...mine, other], 2)
+    vi.spyOn(Relay, 'connect').mockResolvedValue(relay as unknown as Relay)
+    const published: Event[] = []
+    const s = storage((_relays, event) => {
+      published.push(event)
+      return [Promise.resolve('')]
+    })
+
+    await expect(s.copyEventsFrom('wss://old')).resolves.toEqual({ copied: 5, refused: 0 })
+    expect(published.map((e) => e.id).sort()).toEqual(mine.map((e) => e.id).sort())
+    expect(published[0]).toEqual(mine[4]) // the signed event itself
+    expect(relay.close).toHaveBeenCalled()
+  })
+
+  it("skips an event the new relay refuses, but retries later when it can't be reached", async () => {
+    vi.spyOn(Relay, 'connect').mockResolvedValue(fakeRelay([backupEvent(1), backupEvent(2)], 10) as unknown as Relay)
+    const refusing = storage(() => [Promise.reject(new Error('blocked: too big'))])
+    await expect(refusing.copyEventsFrom('wss://old')).resolves.toEqual({ copied: 0, refused: 2 })
+
+    const unreachable = storage(() => [Promise.reject(new Error('publish timed out'))])
+    await expect(unreachable.copyEventsFrom('wss://old')).rejects.toThrow(/right now/)
+  })
+})
+
+describe('BackupProvider.migrateLegacyBackups', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    vi.restoreAllMocks()
+  })
+
+  it('copies each legacy relay once, and retries only the ones that failed', async () => {
+    vi.stubEnv('VITE_NOSTR_RELAYS', 'wss://new')
+    vi.stubEnv('VITE_NOSTR_LEGACY_RELAYS', 'wss://a,wss://b')
+    const copy = vi.spyOn(NostrStorage.prototype, 'copyEventsFrom').mockImplementation(async (relay) => {
+      if (relay === 'wss://b' && copy.mock.calls.length < 3) throw new Error('down')
+      return { copied: 1, refused: 0 }
+    })
+    const backup = new BackupProvider({ pubkey: getPublicKey(generateSecretKey()) })
+
+    expect(await backup.migrateLegacyBackups()).toEqual({ pending: ['wss://b'] })
+    expect(await backup.migrateLegacyBackups()).toEqual({ pending: [] })
+    expect(copy.mock.calls.map(([r]) => r)).toEqual(['wss://a', 'wss://b', 'wss://b'])
+
+    // Done: nothing is read again
+    expect(await backup.migrateLegacyBackups()).toEqual({ pending: [] })
+    expect(copy).toHaveBeenCalledTimes(3)
+    vi.unstubAllEnvs()
   })
 })

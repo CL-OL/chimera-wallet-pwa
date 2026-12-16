@@ -12,6 +12,10 @@ import { ReactNode, createContext, useContext, useEffect, useRef } from 'react'
  * screens. The backup itself (format, merging, restore) lives in lib/backup.ts;
  * this only decides when to write. Every write is skipped while backups are
  * off or before the wallet has a pubkey.
+ *
+ * While backups are on, it also moves the wallet's backups off the legacy
+ * relays onto Chimera's, silently (BackupProvider.migrateLegacyBackups), and
+ * keeps retrying any relay it couldn't reach.
  */
 type BackupContextProps = {
   /** Back up everything at once, e.g. when backups are switched on. */
@@ -24,6 +28,8 @@ export const BackupContext = createContext<BackupContextProps>({
   fullBackup: async () => {},
   backupSolverCards: async () => {},
 })
+
+const MIGRATION_RETRY_MS = 10 * 60_000
 
 const backupFor = (config: Config): NostrBackup | null =>
   config.nostrBackup && config.pubkey ? new NostrBackup({ pubkey: config.pubkey }) : null
@@ -46,6 +52,28 @@ export const BackupProvider = ({ children }: { children: ReactNode }) => {
       }),
     [],
   )
+
+  // Once per wallet and legacy relay; finished relays are remembered
+  useEffect(() => {
+    if (!config.nostrBackup || !config.pubkey) return
+    const backup = new NostrBackup({ pubkey: config.pubkey })
+    let stopped = false
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const run = async () => {
+      try {
+        const { pending } = await backup.migrateLegacyBackups()
+        if (pending.length && !stopped) timer = setTimeout(run, MIGRATION_RETRY_MS)
+      } catch (err) {
+        consoleError(err, 'Moving backups to the Chimera relay failed')
+        if (!stopped) timer = setTimeout(run, MIGRATION_RETRY_MS)
+      }
+    }
+    void run()
+    return () => {
+      stopped = true
+      clearTimeout(timer)
+    }
+  }, [config.nostrBackup, config.pubkey])
 
   useEffect(
     () =>

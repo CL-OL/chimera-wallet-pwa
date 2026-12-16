@@ -1,6 +1,6 @@
 import { getPublicKey } from 'nostr-tools/pure'
 import type { LocalCardInput } from '@arkade-os/solver-discovery'
-import { BackupEvent, NostrStorage } from './nostr'
+import { BackupEvent, getNostrRelays, NostrStorage } from './nostr'
 import { Config } from './types'
 import { consoleError } from './logs'
 import { toXOnlyHex } from './keys'
@@ -95,6 +95,20 @@ export const mergeBackupEvents = (events: BackupEvent[]): NostrBackupData => {
   return merged
 }
 
+// Which legacy relays have had their events copied, per wallet and per set of
+// relays written to: a new write relay gets its own copy.
+const copiedKey = (pubkey: string, writeRelays: string[]) =>
+  `nostr_legacy_copied:${pubkey}:${[...writeRelays].sort().join(',')}`
+
+const readCopied = (key: string): string[] => {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? '[]')
+    return Array.isArray(parsed) ? parsed.filter((r): r is string => typeof r === 'string') : []
+  } catch {
+    return []
+  }
+}
+
 export class BackupProvider {
   private nostrStorage: NostrStorage
   private seckey: Uint8Array | null
@@ -158,6 +172,30 @@ export class BackupProvider {
     if (data.solverCards.length) payload.solverCards = data.solverCards
     if (data.esims.length) payload.esims = data.esims
     await this.save(payload)
+  }
+
+  /**
+   * Moves this wallet's backups off the legacy relays (VITE_NOSTR_LEGACY_RELAYS)
+   * onto the relays now written to, silently, once per legacy relay: each is
+   * read and its events copied unchanged. A relay that can't be read or copied
+   * from right now is retried on a later call. Returns those still to do.
+   */
+  migrateLegacyBackups = async (): Promise<{ pending: string[] }> => {
+    const key = copiedKey(this.pubkey, getNostrRelays())
+    const copied = readCopied(key)
+    const pending: string[] = []
+    for (const relay of this.nostrStorage.getLegacyRelays()) {
+      if (copied.includes(relay)) continue
+      try {
+        await this.nostrStorage.copyEventsFrom(relay)
+        copied.push(relay)
+        localStorage.setItem(key, JSON.stringify(copied))
+      } catch (err) {
+        consoleError(err, `Backups on ${relay} not copied yet`)
+        pending.push(relay)
+      }
+    }
+    return { pending }
   }
 
   /**
