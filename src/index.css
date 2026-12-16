@@ -58,7 +58,13 @@ html.palette-dark {
   flex: 1;
   display: block;
   position: relative;
+  /* Vertical scrolling only. With just overflow-y set, overflow-x computes to
+     auto too, so anything a few px wider than the screen (a long address, a
+     negative margin) let the whole page pan sideways on touch devices. Inner
+     scrollers that are meant to scroll sideways set their own overflow-x. */
+  overflow-x: hidden;
   overflow-y: auto;
+  overscroll-behavior-x: none;
   -webkit-overflow-scrolling: touch;
   & > .content-shell {
     padding-top: 2rem;
@@ -828,6 +834,12 @@ hr {
   transition:
     background-color 0.2s,
     transform 0.2s;
+}
+
+/* The Arkade logo is drawn in white for dark backgrounds; in the light theme
+   flip it to near-black so the glyph and its tile border stay visible. */
+html:not(.palette-dark) img[src$='/arkadeLogo.svg'] {
+  filter: invert(1);
 }
 
 /* Prevent visual overflow during page transitions */

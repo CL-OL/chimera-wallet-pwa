@@ -7,7 +7,7 @@ import { APP_COLORS, FieldRow, Glyph, fieldValueStyle, tileStyle } from '../shar
 
 const TYPE_LOGOS: Record<AddressType, string> = {
   [AddressType.Bitcoin]: '/images/asset_logos/BTC.svg',
-  [AddressType.Ark]: '/images/network_icons/ark.svg',
+  [AddressType.Ark]: '/images/icons/figma/arkadeLogo.svg',
   [AddressType.Ethereum]: '/images/asset_logos/ETH.svg',
   [AddressType.Polygon]: '/images/asset_logos/POL.svg',
   [AddressType.Bank]: '/images/icons/figma/BankNetwork.svg',
@@ -20,6 +20,8 @@ export const typeName = (t: TFunction, type: AddressType): string => t(`apps.add
 export const typeCaption = (t: TFunction, type: AddressType): string =>
   type === AddressType.Bank ? typeName(t, type) : t('apps.addressBook.typeAddress', { type: typeName(t, type) })
 
+const isTile = (type: AddressType) => type === AddressType.Bank || type === AddressType.Ark
+
 export function EntryLogo({ type, size = 40 }: { type: AddressType; size?: number }) {
   return (
     <img
@@ -27,8 +29,8 @@ export function EntryLogo({ type, size = 40 }: { type: AddressType; size?: numbe
       alt=''
       width={size}
       height={size}
-      // The bank logo is a rounded-square tile (Figma "BankNetwork"); the others are discs.
-      style={{ display: 'block', flexShrink: 0, borderRadius: type === AddressType.Bank ? size / 4 : '50%' }}
+      // The bank and Arkade logos are rounded-square tiles; the others are discs.
+      style={{ display: 'block', flexShrink: 0, borderRadius: isTile(type) ? size / 4 : '50%' }}
     />
   )
 }

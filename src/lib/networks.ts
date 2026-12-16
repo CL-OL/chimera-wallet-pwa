@@ -16,7 +16,7 @@ export const NETWORKS: Record<TransferMethod, NetworkConfig> = {
     id: TRANSFER_METHOD.ark,
     name: 'networks.arkade.name',
     description: 'networks.arkade.description',
-    icon: '/images/icons/network-ark.svg',
+    icon: '/images/icons/figma/arkadeLogo.svg',
     addressPlaceholder: 'placeholders.arkade.address',
   },
   [TRANSFER_METHOD.lightning]: {

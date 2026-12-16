@@ -6,7 +6,7 @@ interface NetworkIconProps {
 }
 
 const iconPaths: Record<TransferMethod, string> = {
-  ark: '/images/network_icons/ark.svg',
+  ark: '/images/icons/figma/arkadeLogo.svg',
   lightning: '/images/network_icons/Lightning.svg',
   bitcoin: '/images/network_icons/native.svg',
   bank: '/images/network_icons/bank.svg',

@@ -55,7 +55,7 @@ export default function GiftCardRedeem() {
         const addresses = await getReceivingAddresses(svcWallet)
         setArkAddress(addresses.offchainAddr)
       } catch (err) {
-        console.error('Failed to load Ark address:', err)
+        console.error('Failed to load Arkade address:', err)
       }
     }
     loadAddress()

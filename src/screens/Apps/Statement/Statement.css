@@ -57,6 +57,7 @@
   flex-direction: column;
   gap: 8px;
   max-height: 45vh;
+  overflow-x: hidden;
   overflow-y: auto;
 }
 

@@ -54,7 +54,7 @@ export default function SwapForm({ onBack }: SwapFormProps) {
           const addresses = await getReceivingAddresses(svcWallet)
           setArkAddress(addresses.offchainAddr)
         } catch (error) {
-          console.error('Failed to load Ark address:', error)
+          console.error('Failed to load Arkade address:', error)
         }
       }
     }
@@ -273,7 +273,7 @@ export default function SwapForm({ onBack }: SwapFormProps) {
           <Text bold large>
             {t('apps.swap.selAss')}
           </Text>
-          <div style={{ maxHeight: '60vh', overflowY: 'auto', width: '100%' }}>
+          <div style={{ maxHeight: '60vh', overflowX: 'hidden', overflowY: 'auto', width: '100%' }}>
             <Select
               options={assets.map((a) => a.symbol)}
               selected={selectedAsset?.symbol || ''}

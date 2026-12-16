@@ -220,8 +220,8 @@
     "senderHint": "We use this address to recognise your deposit. You'll get the deposit address in the next step."
   },
   "networkNames": {
-    "ark": "ARK",
-    "arkSelected": "ARKADE",
+    "ark": "Arkade",
+    "arkSelected": "Arkade",
     "nativeChain": "Native Chain",
     "lightning": "Lightning Network",
     "bank": "Bank Transfer",

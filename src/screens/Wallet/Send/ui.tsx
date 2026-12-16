@@ -73,12 +73,8 @@ export function NetworkLogo({ logo }: { logo: SendNetworkLogo }) {
         </NetworkBox>
       )
     case 'ark':
-      // The ARK glyph fills its whole 24px icon box in the design
-      return (
-        <NetworkBox>
-          <img src={`${ICONS}/ark.svg`} alt='' width={24} height={24} />
-        </NetworkBox>
-      )
+      // The Arkade logo export already includes the 40px bordered square
+      return <img className='v2-network-logo' src='/images/icons/figma/arkadeLogo.svg' alt='' width={40} height={40} />
     case 'lightning':
       // The bolt's export is cropped to the glyph, so it centres in the box at its own size
       return (

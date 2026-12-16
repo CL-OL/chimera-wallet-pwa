@@ -648,7 +648,7 @@ function CountryPicker({
               style={{ ...inputStyle, letterSpacing: 0, fontWeight: 500 }}
             />
           </div>
-          <div role='listbox' aria-label={label} style={{ maxHeight: '50vh', overflowY: 'auto' }}>
+          <div role='listbox' aria-label={label} style={{ maxHeight: '50vh', overflowX: 'hidden', overflowY: 'auto' }}>
             {results.length ? (
               results.map((c) => {
                 const active = c.code === value
