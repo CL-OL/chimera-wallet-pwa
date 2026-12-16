@@ -8,16 +8,10 @@ import { SettingsOptions } from '../../../lib/types'
 import { NavigationContext, Pages } from '../../../providers/navigation'
 import { OptionsContext } from '../../../providers/options'
 import { Glyph } from '../shared'
-import { POS_COLORS, PosCard } from './shared'
+import { POS_COLORS, POS_CURRENCY_LOGOS, PosCard } from './shared'
 
 // Order as in the design
 const CURRENCIES: PosPayoutCurrency[] = ['CHF', 'EUR', 'BTC']
-
-const CURRENCY_LOGOS: Record<PosPayoutCurrency, string> = {
-  CHF: '/images/icons/figma/pos/flag-chf.svg',
-  EUR: '/images/currency_logos/EUR.svg',
-  BTC: '/images/asset_logos/BTC.svg',
-}
 
 interface SettingsRowProps {
   icon: string
@@ -108,7 +102,7 @@ export default function PosSettings() {
             {CURRENCIES.map((currency) => (
               <PosCard
                 key={currency}
-                logo={<img src={CURRENCY_LOGOS[currency]} alt='' width={40} height={40} style={{ display: 'block' }} />}
+                logo={<img src={POS_CURRENCY_LOGOS[currency]} alt='' width={40} height={40} style={{ display: 'block' }} />}
                 label={currency}
                 selected={settings.payoutCurrency === currency}
                 selectedBg={POS_COLORS.cardSelectedSettings}

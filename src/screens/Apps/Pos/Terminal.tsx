@@ -158,17 +158,18 @@ export default function PosTerminal({ initialPaymentId }: PosTerminalProps = {})
           flex: 1,
           flexDirection: 'column',
           minHeight: 0,
-          paddingBottom: 'calc(var(--pill-navbar-slot, 0px) + 8px)',
+          // No navbar on POS: the buttons sit 9px off the bottom edge (Figma)
+          paddingBottom: 'calc(9px + env(safe-area-inset-bottom, 0px))',
         }}
       >
         <div
           style={{
             alignItems: 'center',
             display: 'flex',
-            flex: '1 1 auto',
+            // Takes whatever the keypad and method cards leave
+            flex: '1 1 0',
             flexDirection: 'column',
             justifyContent: 'center',
-            minHeight: 0,
             padding: '8px 16px',
             textAlign: 'center',
           }}

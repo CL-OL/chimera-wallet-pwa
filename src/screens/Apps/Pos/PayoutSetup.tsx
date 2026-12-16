@@ -11,7 +11,6 @@
 import { useContext, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Button from '../../../components/Button'
-import WalletIcon from '../../../icons/Wallet'
 import ButtonsOnBottom from '../../../components/ButtonsOnBottom'
 import Content from '../../../components/Content'
 import FlexCol from '../../../components/FlexCol'
@@ -19,9 +18,11 @@ import Header from '../../../components/Header'
 import Padded from '../../../components/Padded'
 import Text, { TextSecondary } from '../../../components/Text'
 import TermsInfo from '../../../components/TermsInfo'
-import { BankCircuitSelector, BankDataForm, SwiftSendFeeNotice } from '../../../components/BankDetails'
+import { SwiftSendFeeNotice } from '../../../components/BankDetails'
+import SelectSheet from '../../../components/SelectSheet'
 import { useBankTransferValidation } from '../../../hooks/useBankTransferValidation'
 import {
+  BANK_FIELDS,
   getBankTransferConfigSync,
   getDefaultCircuit,
   getSupportedCircuits,
@@ -40,7 +41,9 @@ import {
 } from '../../../lib/pos'
 import { TERMS_AND_CONDITIONS } from '../../../lib/transferMethods'
 import { NavigationContext, Pages } from '../../../providers/navigation'
-import { CurrencyLogo, PosRow, payoutCurrencyName } from './shared'
+import { FieldRow, Glyph, SelectorChevron } from '../shared'
+import { TextField } from '../AddressBook/shared'
+import { CurrencyLogo, POS_CURRENCY_LOGOS, PosCard, payoutCurrencyName } from './shared'
 
 type Step = 'currency' | 'btc' | 'kyc' | 'bank'
 
@@ -72,6 +75,8 @@ export default function PayoutSetup({ onBack, onDone, editBank = false, initialC
   )
   const [fields, setFields] = useState<BankDetailsFields>(() => toBankDetailsFields(saved.bankData))
   const bankData = toBankData(circuit, fields)
+  const circuits = getSupportedCircuits(currency)
+  const [circuitPicker, setCircuitPicker] = useState(false)
 
   // Only the KYC step shows the verification status, so only it asks for it
   const { kycVerified, kycThreshold } = useBankTransferValidation({ amount: 0, currency, circuit, enabled: step === 'kyc' })
@@ -107,26 +112,37 @@ export default function PayoutSetup({ onBack, onDone, editBank = false, initialC
         {header}
         <Content>
           <Padded>
-            <FlexCol gap='1.5rem'>
-              <FlexCol centered gap='0.5rem'>
-                <WalletIcon />
-                <Text big centered bold>
-                  {t('apps.pos.payout.title')}
-                </Text>
-                <TextSecondary centered>{t('apps.pos.payout.subtitle')}</TextSecondary>
-              </FlexCol>
-              <FlexCol gap='0.75rem'>
+            {/* Figma "Apps-V2": POS icon, title, subtitle, then the "Card / Asset" options */}
+            <div
+              style={{
+                alignItems: 'center',
+                color: 'var(--white)',
+                display: 'flex',
+                flexDirection: 'column',
+                fontFamily: 'Titillium Web, sans-serif',
+                gap: 4,
+                textAlign: 'center',
+              }}
+            >
+              <Glyph src='/images/icons/figma/pos/pos-white.svg' width={13.2} height={22} />
+              <p style={{ fontSize: 16, fontWeight: 600, lineHeight: 'normal', margin: 0 }}>
+                {t('apps.pos.payout.title')}
+              </p>
+              <p style={{ fontSize: 12, lineHeight: 'normal', margin: 0 }}>{t('apps.pos.payout.subtitle')}</p>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 16, width: '100%' }}>
                 {PAYOUT_OPTIONS.map((option) => (
-                  <PosRow
+                  <PosCard
                     key={option}
                     testId={`pos-payout-${option}`}
-                    icon={<CurrencyLogo currency={option} />}
+                    logo={<img src={POS_CURRENCY_LOGOS[option]} alt='' width={40} height={40} style={{ display: 'block' }} />}
                     label={t(payoutCurrencyName(option))}
+                    chevron='right'
                     onClick={() => chooseCurrency(option)}
+                    style={{ width: '100%' }}
                   />
                 ))}
-              </FlexCol>
-            </FlexCol>
+              </div>
+            </div>
           </Padded>
         </Content>
       </>
@@ -198,13 +214,38 @@ export default function PayoutSetup({ onBack, onDone, editBank = false, initialC
                 {t('apps.pos.payout.bankText', { currency: getBankTransferConfigSync().currencyLabels[currency] })}
               </TextSecondary>
             </FlexCol>
-            <BankCircuitSelector currency={currency} selectedCircuit={circuit} onSelect={setCircuit} />
-            <BankDataForm circuit={circuit} value={fields} onChange={setFields} />
+            {/* Same 64px "Field" boxes as the other redesigned screens (not the pill inputs) */}
+            <FieldRow
+              label={t('common.general.bank.transferMethod')}
+              value={getBankTransferConfigSync().circuitLabels[circuit]}
+              right={circuits.length > 1 ? <SelectorChevron /> : undefined}
+              onClick={circuits.length > 1 ? () => setCircuitPicker(true) : undefined}
+              testId='pos-payout-circuit'
+            />
+            {BANK_FIELDS[circuit].map(({ key, label, placeholder, uppercase }) => (
+              <TextField
+                key={key}
+                label={t(label)}
+                value={fields[key]}
+                onChange={(v) => setFields({ ...fields, [key]: v })}
+                placeholder={placeholder}
+                uppercase={uppercase}
+                testId={`pos-payout-field-${key}`}
+              />
+            ))}
             {circuit === 'swift' ? <SwiftSendFeeNotice currency={currency} /> : null}
             <TermsInfo items={TERMS_AND_CONDITIONS.send.bank} />
           </FlexCol>
         </Padded>
       </Content>
+      <SelectSheet
+        isOpen={circuitPicker}
+        onClose={() => setCircuitPicker(false)}
+        onSelect={(id) => setCircuit(id as BankCircuit)}
+        options={circuits.map((id) => ({ id, label: getBankTransferConfigSync().circuitLabels[id] }))}
+        selected={circuit}
+        title={t('components.bankDet.selTrans')}
+      />
       <ButtonsOnBottom>
         <Button
           label={t('apps.pos.payout.save')}

@@ -425,12 +425,16 @@ button.reminder-button {
   animation: spin 1s linear infinite;
 }
 
+/* Page title (Header), as specified in the Chimera APP v2 Figma */
 .title {
+  color: var(--white);
+  font-family: 'Titillium Web', sans-serif;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  line-height: 18px;
   text-align: center;
-  font-family: var(--heading-font);
-  letter-spacing: -0.5px;
-  font-size: 1.25rem;
-  font-weight: 500;
 }
 
 @keyframes spin {

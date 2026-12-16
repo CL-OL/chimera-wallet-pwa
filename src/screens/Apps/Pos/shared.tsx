@@ -1,8 +1,5 @@
 import { CSSProperties, ReactNode, useSyncExternalStore } from 'react'
 import AssetAvatar from '../../../components/AssetAvatar'
-import Focusable from '../../../components/Focusable'
-import Text, { TextSecondary } from '../../../components/Text'
-import ArrowIcon from '../../../icons/Arrow'
 import { fromSatoshis, prettyFiatAmount, prettyNumber } from '../../../lib/format'
 import { hapticSubtle } from '../../../lib/haptics'
 import {
@@ -37,54 +34,17 @@ export const btcAmount = (sats: number): string => `${prettyNumber(fromSatoshis(
 export const paymentFiat = (payment: PosPayment): string =>
   prettyFiatAmount(payment.fiatAmount, payment.fiatCurrency as Fiats)
 
+/** Payout currency logos, as drawn on the POS currency cards. */
+export const POS_CURRENCY_LOGOS: Record<PosPayoutCurrency, string> = {
+  CHF: '/images/icons/figma/pos/flag-chf.svg',
+  EUR: '/images/currency_logos/EUR.svg',
+  BTC: '/images/asset_logos/BTC.svg',
+}
+
 /** Round logo for a payout currency (BTC uses the shared asset logo). */
 export function CurrencyLogo({ currency, size = 40 }: { currency: PosPayoutCurrency; size?: number }) {
   const icon = currency === 'BTC' ? '/images/asset_logos/BTC.svg' : `/images/currency_logos/${currency}.svg`
   return <AssetAvatar icon={icon} name={currency} size={size} />
-}
-
-interface PosRowProps {
-  icon?: ReactNode
-  label: string
-  detail?: string
-  onClick: () => void
-  testId?: string
-}
-
-/** Rounded selectable row, as on the payout currency and POS settings screens. */
-export function PosRow({ icon, label, detail, onClick, testId }: PosRowProps) {
-  const handleClick = () => {
-    hapticSubtle()
-    onClick()
-  }
-  return (
-    <Focusable onEnter={handleClick} ariaLabel={label}>
-      <div
-        onClick={handleClick}
-        data-testid={testId}
-        style={{
-          alignItems: 'center',
-          backgroundColor: 'var(--surface)',
-          borderRadius: '2.5rem',
-          cursor: 'pointer',
-          display: 'flex',
-          gap: '0.875rem',
-          minHeight: 64,
-          padding: '0.75rem 1.25rem 0.75rem 0.75rem',
-          width: '100%',
-        }}
-      >
-        {icon}
-        <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
-          <Text medium>{label}</Text>
-          {detail ? <TextSecondary>{detail}</TextSecondary> : null}
-        </div>
-        <span style={{ color: 'var(--neutral-500)', display: 'flex' }}>
-          <ArrowIcon />
-        </span>
-      </div>
-    </Focusable>
-  )
 }
 
 /** A stored POS payment, kept in sync with background updates (e.g. a finishing conversion). */
@@ -258,7 +218,8 @@ export function PosAlert({
 export function PosCard({
   logo,
   label,
-  selected,
+  chevron = 'down',
+  selected = false,
   selectedBg = POS_COLORS.cardSelected,
   onClick,
   testId,
@@ -266,7 +227,9 @@ export function PosCard({
 }: {
   logo: ReactNode
   label: string
-  selected: boolean
+  /** Trailing chevron: a dropdown (terminal, settings) or a link to a next step. */
+  chevron?: 'down' | 'right'
+  selected?: boolean
   selectedBg?: string
   onClick: () => void
   testId?: string
@@ -315,7 +278,11 @@ export function PosCard({
         {label}
       </span>
       <span aria-hidden style={{ alignItems: 'center', display: 'flex', height: 24, justifyContent: 'center', width: 24 }}>
-        <img src='/images/icons/figma/chevron-down.svg' alt='' width={14} height={8} style={{ display: 'block' }} />
+        {chevron === 'right' ? (
+          <img src='/images/icons/figma/pos/chevron-right.svg' alt='' width={8} height={14} style={{ display: 'block' }} />
+        ) : (
+          <img src='/images/icons/figma/chevron-down.svg' alt='' width={14} height={8} style={{ display: 'block' }} />
+        )}
       </span>
     </button>
   )

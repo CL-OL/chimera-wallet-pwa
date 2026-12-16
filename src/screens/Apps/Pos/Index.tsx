@@ -15,7 +15,8 @@ export default function AppPos() {
 
   if (getPosSettings().onboarded) return <PosTerminal />
 
-  return <PosWelcome onBack={() => navigate(Pages.Apps)} onContinue={() => navigate(Pages.AppPosPayout)} />
+  // No header in the design: system / browser back leaves, as on the card walkthrough
+  return <PosWelcome onContinue={() => navigate(Pages.AppPosPayout)} />
 }
 
 /** Payout currency / bank account setup — from onboarding, the terminal or POS settings. */

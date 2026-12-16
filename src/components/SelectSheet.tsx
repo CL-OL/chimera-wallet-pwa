@@ -54,8 +54,11 @@ export default function SelectSheet({ isOpen, onClose, onSelect, options, select
                   display: 'flex',
                   alignItems: 'center',
                   gap: '12px',
-                  padding: '12px 16px',
-                  borderRadius: 'var(--info-container-radius, 12px)',
+                  // Same box as the 64px "Field" rows (not the pill info-container radius)
+                  boxSizing: 'border-box',
+                  minHeight: 64,
+                  padding: '8px 12px',
+                  borderRadius: 20,
                   border: isSelected ? '2px solid var(--purple-700)' : '1px solid var(--neutral-200)',
                   backgroundColor: isSelected ? 'var(--neutral-50)' : 'var(--info-container-bg2)',
                   cursor: 'pointer',
