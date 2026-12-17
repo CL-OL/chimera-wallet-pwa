@@ -13,6 +13,7 @@
 
 import { consoleError } from './logs'
 import { getRequiredAssetIdEnvVars, getUnknownEnabledAssetSymbols } from './assets'
+import { parseNostrRelays } from './nostr'
 
 // Env vars that must be present and non-empty regardless of which assets are
 // enabled. The per-asset `VITE_ARKADE_*` ids are NOT listed here — they depend
@@ -34,6 +35,9 @@ export const getMissingRequiredConfig = (): string[] => {
   if (unknownAssets.length) {
     missing.push(`VITE_ENABLED_ASSETS (unknown asset symbol: ${unknownAssets.join(', ')})`)
   }
+  // The Nostr backup has no default relays: without one, a restore silently
+  // finds nothing and backups are silently dropped.
+  if (!parseNostrRelays(env.VITE_NOSTR_RELAYS).length) missing.push('VITE_NOSTR_RELAYS')
   // Delegation must be explicitly enabled or disabled — no default is allowed.
   const delegate = env.VITE_DELEGATE_ENABLED
   if (delegate !== 'true' && delegate !== 'false') {
@@ -41,6 +45,23 @@ export const getMissingRequiredConfig = (): string[] => {
   } else if (delegate === 'true' && (!env.VITE_DELEGATOR_URL || env.VITE_DELEGATOR_URL.trim() === '')) {
     // A delegator URL is mandatory only when delegation is enabled.
     missing.push('VITE_DELEGATOR_URL')
+  }
+  // Wirex must be explicitly enabled or disabled — no default is allowed.
+  // Its actual credentials (WIREX_CLIENT_ID/SECRET etc.) are server-only
+  // (see api/wirex/token.ts) and so aren't validated here.
+  const wirex = env.VITE_WIREX_ENABLED
+  if (wirex !== 'true' && wirex !== 'false') {
+    missing.push('VITE_WIREX_ENABLED')
+  } else if (wirex === 'true') {
+    // @wirexapp/wpay-baas-sdk config (see ../lib/wirexWallet.ts) is only
+    // needed once Wirex is actually switched on.
+    if (env.VITE_WIREX_SDK_ENV !== 'dev' && env.VITE_WIREX_SDK_ENV !== 'uat' && env.VITE_WIREX_SDK_ENV !== 'prod') {
+      missing.push('VITE_WIREX_SDK_ENV')
+    }
+    // Card top-up bridges Ark USDT to the Wirex wallet via Arkade Wrap.
+    if (env.VITE_WIREX_TOPUP_ENABLED === 'true' && !env.VITE_WIREX_DEPOSIT_CHAIN?.trim()) {
+      missing.push('VITE_WIREX_DEPOSIT_CHAIN')
+    }
   }
   return missing
 }

@@ -13,7 +13,8 @@ import { ConfigContext } from '../providers/config'
 import FlexCol from './FlexCol'
 import SwapIcon from '../icons/Swap'
 import { AssetOption } from '../lib/types'
-import { prettyAssetAmount, unitsToCents } from '../lib/assets'
+import { centsToUnits, getAssetSymbolByAssetId, prettyAssetAmount, unitsToCents } from '../lib/assets'
+import { AssetPricesContext } from '../providers/assetPrices'
 import { applyKeypadKey, KEYPAD_ROWS } from '../lib/keypad'
 
 interface KeyboardProps {
@@ -27,12 +28,18 @@ export default function Keyboard({ asset, back, hideBalance, onSave }: KeyboardP
   const { config, useFiat } = useContext(ConfigContext)
   const { fromFiat, toFiat, fiatDecimals } = useContext(FiatContext)
   const { balance, svcWallet } = useContext(WalletContext)
+  const { getPriceData } = useContext(AssetPricesContext)
+
+  // A listed asset has a market price, so its amount can be typed in fiat too
+  const assetSymbol = asset?.assetId ? getAssetSymbolByAssetId(asset.assetId) : undefined
+  const assetRate = assetSymbol ? getPriceData(assetSymbol).rate : 0
+  const assetDecimals = asset?.decimals ?? 0
 
   const [assetInCents, setAssetInCents] = useState(BigInt(0))
   const [amountInSats, setAmountInSats] = useState(0)
   const [available, setAvailable] = useState(0)
   const [error, setError] = useState('')
-  const [inputMode, setInputMode] = useState<'sats' | 'fiat' | 'asset'>(
+  const [inputMode, setInputMode] = useState<'sats' | 'fiat' | 'asset' | 'assetFiat'>(
     asset?.assetId ? 'asset' : useFiat ? 'fiat' : 'sats',
   )
   const [textValue, setTextValue] = useState('')
@@ -46,15 +53,34 @@ export default function Keyboard({ asset, back, hideBalance, onSave }: KeyboardP
     const strValue = textValue.replaceAll(',', '')
     if (inputMode === 'asset' && asset) {
       setAssetInCents(unitsToCents(strValue, asset.decimals))
+    } else if (inputMode === 'assetFiat' && asset) {
+      setAssetInCents(fiatToAssetCents(Number(strValue)))
     } else {
       setAmountInSats(inputMode === 'fiat' ? fromFiat(Number(strValue)) : Number(strValue))
     }
   }, [textValue])
 
+  // Back to typing the asset itself if its price goes away
+  useEffect(() => {
+    if (inputMode === 'assetFiat' && !(assetRate > 0)) {
+      setTextValue('')
+      setInputMode('asset')
+    }
+  }, [assetRate, inputMode])
+
+  function fiatToAssetCents(fiat: number): bigint {
+    if (!(assetRate > 0) || !(fiat > 0)) return BigInt(0)
+    return unitsToCents((fiat / assetRate).toFixed(assetDecimals), assetDecimals)
+  }
+
+  const assetCentsToFiat = (cents: bigint): number =>
+    assetRate > 0 ? Number(centsToUnits(cents, assetDecimals)) * assetRate : 0
+
   const getMaxDecimals = () => {
     switch (inputMode) {
       case 'asset':
         return asset?.decimals ?? 0
+      case 'assetFiat':
       case 'fiat':
         return fiatDecimals()
       case 'sats':
@@ -70,7 +96,11 @@ export default function Keyboard({ asset, back, hideBalance, onSave }: KeyboardP
   const handleMaxPress = () => {
     if (asset) {
       const { balance, decimals } = asset
-      setTextValue(prettyAssetAmount(balance, decimals, false))
+      setTextValue(
+        inputMode === 'assetFiat'
+          ? prettyNumber(assetCentsToFiat(balance), fiatDecimals(), false)
+          : prettyAssetAmount(balance, decimals, false),
+      )
       return
     } else {
       const maxSats = available - defaultFee
@@ -80,7 +110,17 @@ export default function Keyboard({ asset, back, hideBalance, onSave }: KeyboardP
   }
 
   const handleToggleCurrency = () => {
-    if (inputMode === 'asset') return // No toggle for assets
+    if (inputMode === 'asset') {
+      if (!(assetRate > 0)) return // An unpriced asset can only be typed in its own unit
+      setTextValue(assetInCents ? prettyNumber(assetCentsToFiat(assetInCents), fiatDecimals(), false) : '')
+      setInputMode('assetFiat')
+      return
+    }
+    if (inputMode === 'assetFiat') {
+      setTextValue(assetInCents ? centsToUnits(assetInCents, assetDecimals) : '')
+      setInputMode('asset')
+      return
+    }
     if (inputMode === 'sats') {
       // Convert from sats to fiat and round to 2 decimal places
       setTextValue(amountInSats ? prettyNumber(toFiat(amountInSats), fiatDecimals(), false) : '')
@@ -98,6 +138,9 @@ export default function Keyboard({ asset, back, hideBalance, onSave }: KeyboardP
     }
     if (inputMode === 'asset') {
       onSave(textValue)
+    } else if (inputMode === 'assetFiat') {
+      // The caller reads the saved value in the asset's own unit
+      onSave(centsToUnits(assetInCents, assetDecimals))
     } else if (inputMode === 'fiat') {
       onSave(useFiat ? textValue : toFiat(Number(textValue)).toString())
     } else {
@@ -110,17 +153,21 @@ export default function Keyboard({ asset, back, hideBalance, onSave }: KeyboardP
     primary:
       inputMode === 'fiat'
         ? prettyFiatAmount(amountInSats ? toFiat(amountInSats) : 0, config.fiat)
-        : inputMode === 'asset'
-          ? `${textValue || '0'} ${asset?.ticker}`
-          : `${textValue || '0'} SATS`,
+        : inputMode === 'assetFiat'
+          ? prettyFiatAmount(Number(textValue.replaceAll(',', '')) || 0, config.fiat)
+          : inputMode === 'asset'
+            ? `${textValue || '0'} ${asset?.ticker}`
+            : `${textValue || '0'} SATS`,
     secondary:
       inputMode === 'fiat'
         ? prettyAmount(amountInSats)
-        : inputMode === 'asset'
-          ? prettyAmount(amountInSats, asset?.ticker)
-          : prettyFiatAmount(toFiat(amountInSats), config.fiat),
+        : inputMode === 'assetFiat'
+          ? `${prettyAssetAmount(assetInCents, assetDecimals)} ${asset?.ticker}`
+          : inputMode === 'asset'
+            ? prettyFiatAmount(assetCentsToFiat(assetInCents), config.fiat)
+            : prettyFiatAmount(toFiat(amountInSats), config.fiat),
     balance:
-      inputMode === 'asset'
+      inputMode === 'asset' || inputMode === 'assetFiat'
         ? `${prettyAssetAmount(asset?.balance ?? BigInt(0), asset?.decimals ?? 0)} ${asset?.ticker}`
         : inputMode === 'fiat'
           ? prettyFiatAmount(toFiat(available), config.fiat)
@@ -128,6 +175,7 @@ export default function Keyboard({ asset, back, hideBalance, onSave }: KeyboardP
   }
 
   const disabled = !amountInSats && !assetInCents
+  const canToggle = asset?.assetId ? assetRate > 0 : true
 
   const gridStyle = {
     borderTop: '1px solid var(--neutral-500)',
@@ -152,8 +200,8 @@ export default function Keyboard({ asset, back, hideBalance, onSave }: KeyboardP
     <>
       <Header
         auxAriaLabel='Toggle currency'
-        auxFunc={inputMode !== 'asset' ? handleToggleCurrency : undefined}
-        auxIcon={inputMode !== 'asset' ? <SwapIcon /> : undefined}
+        auxFunc={canToggle ? handleToggleCurrency : undefined}
+        auxIcon={canToggle ? <SwapIcon /> : undefined}
         back={back}
         text='Amount'
       />
@@ -163,7 +211,7 @@ export default function Keyboard({ asset, back, hideBalance, onSave }: KeyboardP
           <Text big centered heading>
             {amount.primary}
           </Text>
-          {asset?.assetId ? null : <TextSecondary centered>≈ {amount.secondary}</TextSecondary>}
+          {canToggle ? <TextSecondary centered>≈ {amount.secondary}</TextSecondary> : null}
           {hideBalance ? null : (
             <div onClick={handleMaxPress}>
               <TextSecondary centered>{amount.balance}</TextSecondary>

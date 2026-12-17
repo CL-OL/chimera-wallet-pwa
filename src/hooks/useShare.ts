@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef } from 'react'
 import { canBrowserShareData, shareData } from '../lib/share'
 import { consoleError } from '../lib/logs'
 
@@ -7,20 +7,19 @@ interface ShareContent {
   text: string
 }
 
-/**
- * The system share sheet, guarded against double taps. `canShare` is false
- * while a share is open or when the browser can't share this content.
- */
 export function useShare() {
-  const [sharing, setSharing] = useState(false)
+  const sharing = useRef(false)
 
-  const canShare = (content: ShareContent) => !sharing && canBrowserShareData(content)
+  const canShare = (content: ShareContent) => canBrowserShareData(content)
 
   const share = (content: ShareContent) => {
-    setSharing(true)
+    if (sharing.current) return
+    sharing.current = true
     shareData(content)
       .catch(consoleError)
-      .finally(() => setSharing(false))
+      .finally(() => {
+        sharing.current = false
+      })
   }
 
   return { canShare, share }

@@ -5,9 +5,10 @@ interface SheetModalProps {
   children?: React.ReactNode
   isOpen: boolean
   onClose: () => void
+  flush?: boolean
 }
 
-export default function SheetModal({ children, isOpen, onClose }: SheetModalProps) {
+export default function SheetModal({ children, isOpen, onClose, flush = false }: SheetModalProps) {
   const handleOpenChange = (open: boolean) => {
     if (!open) {
       hapticLight()
@@ -17,8 +18,14 @@ export default function SheetModal({ children, isOpen, onClose }: SheetModalProp
 
   return (
     <Drawer open={isOpen} onOpenChange={handleOpenChange}>
-      <DrawerContent className='mx-auto max-w-[640px]'>
-        <div className='w-full px-5 pb-[calc(2rem+env(safe-area-inset-bottom,0px))]' style={{ paddingBottom: 'calc(var(--pill-navbar-slot, 0px) + 2rem)' }}>{children}</div>
+      {/* Flush sheets stack above the navbar (z-index 100) so it can't show through */}
+      <DrawerContent className={flush ? 'z-[110] mx-auto max-w-[640px]' : 'mx-auto max-w-[640px]'}>
+        <div
+          className='w-full px-5'
+          style={{ paddingBottom: flush ? '12px' : 'calc(var(--pill-navbar-slot, 0px) + 2rem)' }}
+        >
+          {children}
+        </div>
       </DrawerContent>
     </Drawer>
   )

@@ -46,7 +46,8 @@ function DrawerContent({ className, children, ...props }: React.ComponentProps<t
         )}
         {...props}
       >
-        <div className='mx-auto mt-4 hidden h-1 w-[100px] shrink-0 rounded-full bg-muted group-data-[vaul-drawer-direction=bottom]/drawer-content:block' />
+        {/* Figma "Grabber": 40×4, 2px radius, white at 30%, 12px from the top of the sheet. */}
+        <div className='mx-auto mt-3 hidden h-1 w-10 shrink-0 rounded-[2px] bg-white/30 group-data-[vaul-drawer-direction=bottom]/drawer-content:block' />
         {children}
       </DrawerPrimitive.Content>
     </DrawerPortal>

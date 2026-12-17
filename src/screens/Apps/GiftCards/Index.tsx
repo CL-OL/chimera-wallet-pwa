@@ -9,9 +9,8 @@ import AppWebView from '../AppWebView'
 import Header from '../../../components/Header'
 import Content from '../../../components/Content'
 import Padded from '../../../components/Padded'
-import FlexCol from '../../../components/FlexCol'
-import Button from '../../../components/Button'
-import {useTranslation} from 'react-i18next'
+import { useTranslation } from 'react-i18next'
+import { APP_COLORS, AppButton, Glyph } from '../shared'
 
 // Gift cards follow the same backend switch as bank transfers: the native
 // Purchase/Redeem screens talk to ramp-system, which isn't live everywhere yet.
@@ -47,7 +46,7 @@ export default function AppGiftCards() {
 
   const handleBack = () => navigate(Pages.Apps)
 
-  const  {t} = useTranslation()
+  const { t } = useTranslation()
 
   const handleBuy = () => {
     if (useRamp) return navigate(Pages.AppGiftCardPurchase)
@@ -66,15 +65,51 @@ export default function AppGiftCards() {
     return <AppWebView appName={t('apps.giftCards.giftCards')} url={webviewUrl} onBack={() => setWebviewUrl(null)} />
   }
 
+  const showBuy = !useRamp || rampPurchaseEnabled
+
   return (
     <>
-      <Header text={t('apps.giftCards.giftCards')} back={handleBack} />
+      <Header text={t('apps.giftCards.title')} back={handleBack} />
       <Content>
         <Padded>
-          <FlexCol>
-            {!useRamp || rampPurchaseEnabled ? <Button label={t('apps.giftCards.buy')} onClick={handleBuy} /> : null}
-            <Button label={t('apps.giftCards.redeem')} onClick={handleRedeem} disabled={!useRamp && !offchainAddr} />
-          </FlexCol>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: 16,
+                padding: 16,
+                borderRadius: 20,
+                background: APP_COLORS.field,
+              }}
+            >
+              <Glyph src='/images/icons/figma/gift.svg' />
+              <p style={{ margin: 0, fontSize: 16, fontWeight: 600, color: 'var(--white)', textAlign: 'center' }}>
+                {t('apps.giftCards.introTitle')}
+              </p>
+              <p style={{ margin: 0, width: '100%', fontSize: 12, color: 'var(--white)' }}>
+                {t('apps.giftCards.introText')}
+              </p>
+              {showBuy ? (
+                <div style={{ width: '100%' }}>
+                  <AppButton
+                    label={t('apps.giftCards.buy')}
+                    onClick={handleBuy}
+                    icon={<Glyph src='/images/icons/figma/gift-small.svg' box={16} />}
+                    testId='gift-cards-buy'
+                  />
+                </div>
+              ) : null}
+            </div>
+            <AppButton
+              label={t('apps.giftCards.redeem')}
+              onClick={handleRedeem}
+              disabled={!useRamp && !offchainAddr}
+              icon={<Glyph src='/images/icons/figma/deposit-small.svg' box={16} />}
+              testId='gift-cards-redeem'
+            />
+          </div>
         </Padded>
       </Content>
     </>

@@ -1,0 +1,13 @@
+<svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Clipped">
+<mask id="mask0_0_15535" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="0" y="0" width="40" height="40">
+<circle id="SVGID_1_" cx="20" cy="20" r="20" fill="white"/>
+</mask>
+<g mask="url(#mask0_0_15535)">
+<g id="Group">
+<path id="Path" d="M0 0H40V40H0V0Z" fill="#FF0000"/>
+<path id="Path_2" d="M16.24 7.52H23.72V16.28H32.48V23.76H23.76V32.52H16.24V23.76H7.52V16.24H16.28V7.52H16.24Z" fill="white"/>
+</g>
+</g>
+</g>
+</svg>

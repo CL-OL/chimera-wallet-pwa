@@ -47,6 +47,7 @@ export default function AppTermsPage({ appName, terms, onAccept, onBack }: AppTe
               <div
                 style={{
                   maxHeight: '300px',
+                  overflowX: 'hidden',
                   overflowY: 'auto',
                   padding: '1rem',
                   backgroundColor: 'var(--dark05)',

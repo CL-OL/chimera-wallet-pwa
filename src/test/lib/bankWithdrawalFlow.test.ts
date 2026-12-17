@@ -292,7 +292,7 @@ describe('fundBankWithdrawal', () => {
   it('refuses a deposit address that belongs to another Ark server, before paying', async () => {
     created()
 
-    await expect(fundBankWithdrawal({ ...input, signerPubkey: '00'.repeat(32) })).rejects.toThrow('different Ark server')
+    await expect(fundBankWithdrawal({ ...input, signerPubkey: '00'.repeat(32) })).rejects.toThrow('different Arkade server')
     expect(sendOffChain).not.toHaveBeenCalled()
   })
 

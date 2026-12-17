@@ -14,15 +14,11 @@ import {
 } from '../../../lib/address'
 import { AspContext } from '../../../providers/asp'
 import { isArkNote } from '../../../lib/arknote'
-import InputAddress from '../../../components/InputAddress'
 import Header from '../../../components/Header'
 import { WalletContext } from '../../../providers/wallet'
-import { prettyAmount, prettyNumber } from '../../../lib/format'
+import { fromSatoshis, prettyAmount, prettyNumber } from '../../../lib/format'
 import Content from '../../../components/Content'
-import FlexCol from '../../../components/FlexCol'
-import FlexRow from '../../../components/FlexRow'
 import Text from '../../../components/Text'
-import InfoContainer from '../../../components/InfoContainer'
 import Scanner from '../../../components/Scanner'
 import Loading from '../../../components/Loading'
 import { consoleError } from '../../../lib/logs'
@@ -37,40 +33,53 @@ import { checkLnUrlConditions, fetchInvoice, fetchArkAddress, isValidLnUrl } fro
 import { extractError } from '../../../lib/error'
 import { decodeBip21, isBip21 } from '../../../lib/bip21'
 import { FeesContext } from '../../../providers/fees'
-import { InfoLine } from '../../../components/Info'
 import { getNetworkConfig } from '../../../lib/networks'
 import {
+  ASSET_LIST,
+  getAssetConfig,
   getAssetSymbolByAssetId,
+  getDisplayTicker,
   getWrappedAssetId,
   centsToUnits,
   requireAssetConfig,
   type AssetSymbol,
   unitsToCents,
 } from '../../../lib/assets'
-import { assetSupportsWrap, requireAssetChainOption, type SourceChainId } from '../../../lib/sourceChains'
-import AssetSelector from '../../../components/AssetSelector'
-import NetworkSelector from '../../../components/NetworkSelector'
-import AssetNetworkSelector, { type AssetNetworkChoice } from '../../../components/AssetNetworkSelector'
 import InlineAmountInput from '../../../components/InlineAmountInput'
 import { TERMS_AND_CONDITIONS, TRANSFER_METHOD } from '../../../lib/transferMethods'
-import { TermsLines, termsIcon } from '../../../components/TermsInfo'
-import checkMarkIcon from '../../../../public/images/icons/ CheckCheckMark.png'
-import {useTranslation, Trans} from 'react-i18next'
+import { useTranslation, Trans } from 'react-i18next'
 import { decodeInvoice } from '../../../lib/bolt11'
 import { lnSendRendezvous, requestLnSend } from '../../../lib/lnSwap'
 import { withRfqTransport } from '../../../lib/nostrRfq'
 import { getEmulatorPubkeyForNetwork } from '../../../lib/constants'
 import { discoverMarkets } from '../../../lib/swapMarkets'
 import UnverifiedAssetNotice from '../../../components/UnverifiedAssetNotice'
-
-
+import AssetIcon from '../../../icons/AssetIcon'
+import {
+  AddressField,
+  AmountShortcuts,
+  AssetPill,
+  NetworkField,
+  NetworkLogo,
+  OptionSheet,
+  ConfirmIcon,
+  SendInfoBox,
+  CONFIRM_BUTTON_PROPS,
+  networkLogoFor,
+  useLeaveForNetwork,
+  useSendNetworks,
+  useTermsLines,
+  type SendInfoLine,
+  type SendNetworkChoice,
+  type SendOption,
+} from './ui'
 
 export default function SendForm() {
   const { aspInfo } = useContext(AspContext)
   const { useFiat } = useContext(ConfigContext)
   const { calcOnchainOutputFee } = useContext(FeesContext)
   const { toFiat } = useContext(FiatContext)
-  const { sendInfo, setNoteInfo, setSendInfo, setUnwrapSendInfo } = useContext(FlowContext)
+  const { sendInfo, setNoteInfo, setSendInfo } = useContext(FlowContext)
   const { amountIsAboveMaxLimit, amountIsBelowMinLimit, utxoTxsAllowed, vtxoTxsAllowed } = useContext(LimitsContext)
   const { setOption } = useContext(OptionsContext)
   const { navigate } = useContext(NavigationContext)
@@ -84,10 +93,11 @@ export default function SendForm() {
   const selectedAssetBalance = selectedAssetId
     ? (assetBalances.find((asset) => asset.assetId === selectedAssetId)?.amount ?? BigInt(0))
     : BigInt(0)
-  const selectedAssetDecimals = selectedAssetMetadata?.decimals ?? (seededAssetSymbol ? requireAssetConfig(seededAssetSymbol).precision : 8)
+  const selectedAssetDecimals =
+    selectedAssetMetadata?.decimals ?? (seededAssetSymbol ? requireAssetConfig(seededAssetSymbol).precision : 8)
   const assetAmount = sendInfo.assets?.[0]?.amount ?? BigInt(0)
 
-  const [amount, setAmount] = useState<number>(() => Number(isAssetSend ? assetAmount : sendInfo.satoshis ?? 0))
+  const [amount, setAmount] = useState<number>(() => Number(isAssetSend ? assetAmount : (sendInfo.satoshis ?? 0)))
   const [amountIsReadOnly, setAmountIsReadOnly] = useState(false)
   const [availableBalance, setAvailableBalance] = useState(0)
   const [deductFromAmount, setDeductFromAmount] = useState(false)
@@ -117,6 +127,17 @@ export default function SendForm() {
     isAssetSend && !seededAssetSymbol
       ? TRANSFER_METHOD.ark
       : (sendInfo.method ?? (isAssetSend ? TRANSFER_METHOD.ark : TRANSFER_METHOD.bitcoin))
+
+  const [assetSheetOpen, setAssetSheetOpen] = useState(false)
+  const [networkSheetOpen, setNetworkSheetOpen] = useState(false)
+  const termsLines = useTermsLines(TERMS_AND_CONDITIONS.send[selectedMethod] ?? [])
+  // An asset with no ASSET_LIST entry only moves over Arkade: no chains to offer
+  const {
+    options: networkOptions,
+    usesChains: usesAssetNetworks,
+    labelFor: networkLabelFor,
+  } = useSendNetworks(requireAssetConfig(selectedAsset).symbol, !(isAssetSend && !seededAssetSymbol))
+  const leaveForNetwork = useLeaveForNetwork()
 
   // Onchain sends deduct this fee from the amount (see SendDetails). If the
   // amount doesn't cover it, the send can't produce a positive output, so we
@@ -238,9 +259,7 @@ export default function SendForm() {
             setAmountIsReadOnly(true)
           }
           return setState((prev) => {
-            const assets = assetId
-              ? [{ assetId, amount: unitsToCents(assetAmount ?? '0') }]
-              : undefined
+            const assets = assetId ? [{ assetId, amount: unitsToCents(assetAmount ?? '0') }] : undefined
             return {
               ...prev,
               invoice,
@@ -249,7 +268,6 @@ export default function SendForm() {
               assets,
               lnUrl,
               pendingLnSend: invoice === prev.invoice ? prev.pendingLnSend : undefined,
-
             }
           })
         }
@@ -382,22 +400,24 @@ export default function SendForm() {
       return
     }
     const satoshis = sendInfo.satoshis ?? 0
-    setLabel(t(
-      satoshis > availableBalance
-        ? 'errors.funds.insufficient'
-        : lnUrlLimits.min && satoshis < lnUrlLimits.min
-          ? 'errors.LNURL.below'
-          : lnUrlLimits.max && satoshis > lnUrlLimits.max
-            ? 'errors.LNURL.above'
-            : satoshis && satoshis < 1
-              ? 'errors.satoshi.minimum'
-              : amountIsAboveMaxLimit(satoshis)
-                ? 'errors.satoshi.minLimit'
-                : satoshis && amountIsBelowMinLimit(satoshis)
-                  ? 'errors.satoshi.maxLimit'
-                  : amountBelowOnchainFee(satoshis)
-                    ? 'errors.network.below'
-                    : 'common.confirmSend')
+    setLabel(
+      t(
+        satoshis > availableBalance
+          ? 'errors.funds.insufficient'
+          : lnUrlLimits.min && satoshis < lnUrlLimits.min
+            ? 'errors.LNURL.below'
+            : lnUrlLimits.max && satoshis > lnUrlLimits.max
+              ? 'errors.LNURL.above'
+              : satoshis && satoshis < 1
+                ? 'errors.satoshi.minimum'
+                : amountIsAboveMaxLimit(satoshis)
+                  ? 'errors.satoshi.minLimit'
+                  : satoshis && amountIsBelowMinLimit(satoshis)
+                    ? 'errors.satoshi.maxLimit'
+                    : amountBelowOnchainFee(satoshis)
+                      ? 'errors.network.below'
+                      : 'common.confirmSend',
+      ),
     )
   }, [sendInfo.satoshis, availableBalance, selectedMethod, onchainOutputFee])
 
@@ -412,7 +432,7 @@ export default function SendForm() {
     setLabel(t('errors.general.server'))
   }, [aspInfo.unreachable])
 
-    // proceed to next step
+  // proceed to next step
   useEffect(() => {
     if (!proceed) return
     if (!sendInfo.address && !sendInfo.arkAddress && !sendInfo.invoice) return
@@ -582,7 +602,7 @@ export default function SendForm() {
           }
           const arkResponse = await fetchArkAddress(sendInfo.lnUrl)
           if (!isArkAddress(arkResponse.address)) {
-          handleError(t('errors.send.arkade.addressReceiveLnurl'))
+            handleError(t('errors.send.arkade.addressReceiveLnurl'))
             return
           }
           setState({ ...sendInfo, arkAddress: arkResponse.address, invoice: undefined })
@@ -632,10 +652,7 @@ export default function SendForm() {
     return undefined
   })()
 
-  const methodFeeText = methodFee !== undefined ? (t('common.estimateFees') + ` ${prettyAmount(methodFee)}`) : ''
-
-  // Get T&Cs for current method
-  const termsAndConditions = TERMS_AND_CONDITIONS.send[resolvedMethod]
+  const methodFeeText = methodFee !== undefined ? t('common.estimateFees') + ` ${prettyAmount(methodFee)}` : ''
 
   const assetSendDisabled =
     !arkAddress || selectedMethod !== TRANSFER_METHOD.ark || !assetAmount || assetAmount > selectedAssetBalance
@@ -653,214 +670,140 @@ export default function SendForm() {
     Boolean(error) ||
     satoshis < 1 ||
     processing
-  const buttonDisabled = isAssetSend ? assetSendDisabled || aspInfo.unreachable || tryingToSelfSend || Boolean(error) || processing : bitcoinSendDisabled
+  const buttonDisabled = isAssetSend
+    ? assetSendDisabled || aspInfo.unreachable || tryingToSelfSend || Boolean(error) || processing
+    : bitcoinSendDisabled
 
   if (scan) {
     return (
-      <Scanner close={() => setScan(false)} label={t('common.general.recipAddress')} onData={setRecipient} onError={smartSetError} />
+      <Scanner
+        close={() => setScan(false)}
+        label={t('common.general.recipAddress')}
+        onData={setRecipient}
+        onError={smartSetError}
+      />
     )
   }
 
   const inputBalance = isAssetSend ? Number(selectedAssetBalance) : availableBalance
-  const selectedAssetBalanceSats = selectedAsset === 'BTC' ? BigInt(availableBalance) : undefined
+
+  // ── Asset pill ──
+  const assetConfig = getAssetConfig(selectedAsset)
+  const assetPillLabel = isAssetSend
+    ? `${selectedAssetMetadata?.name ?? assetConfig?.name ?? assetTicker} - ${centsToUnits(selectedAssetBalance, selectedAssetDecimals)} ${getDisplayTicker(assetTicker)}`
+    : `${assetConfig?.name ?? selectedAsset} - ${fromSatoshis(availableBalance)} BTC`
+  const assetOptions: SendOption[] = ASSET_LIST.filter((asset) => !asset.comingSoon).map((asset) => ({
+    id: asset.symbol,
+    label: `${asset.name} ${getDisplayTicker(asset.symbol)}`,
+    icon: <AssetIcon symbol={asset.symbol} size={40} />,
+  }))
+
+  // ── Sending network ──
+  const assetSymbol = requireAssetConfig(selectedAsset).symbol
+  const networkLabel = networkLabelFor(selectedMethod)
+  const networkLogo = networkLogoFor(selectedMethod)
+  const selectedNetworkConfig = getNetworkConfig(selectedMethod)
+
+  const handleNetworkSelect = (choice: string) => {
+    if (choice !== TRANSFER_METHOD.bank && (!usesAssetNetworks || choice === TRANSFER_METHOD.ark)) {
+      switchMethod(choice as TransferMethod)
+      return
+    }
+    leaveForNetwork(choice as SendNetworkChoice, assetSymbol, recipient)
+  }
+
+  // ── Info box ──
+  const infoLines: SendInfoLine[] = [
+    ...(selectedMethod === TRANSFER_METHOD.lightning && !invoice
+      ? [{ icon: 'info' as const, text: t('placeholders.lightning.invoice') }]
+      : []),
+    ...termsLines,
+    ...(methodFeeText ? [{ icon: 'fees' as const, text: methodFeeText }] : []),
+    ...(deductFromAmount ? [{ icon: 'info' as const, text: t('common.notifications.send.feesDeduction') }] : []),
+  ]
+
+  const showShortcuts = selectedMethod !== TRANSFER_METHOD.lightning && !amountIsReadOnly && inputBalance > 0
 
   return (
     <>
       <Header text='' back />
       <Content>
         <Padded>
-          <FlexCol gap='2rem'>
+          <div className='v2-stack v2-stack--centered'>
             <ErrorMessage error={Boolean(error)} text={error} />
 
             {/* Amount Input - Hidden for Lightning since amount is in invoice */}
             {selectedMethod !== TRANSFER_METHOD.lightning ? (
-              <>
-                <InlineAmountInput
-                  value={amount || 0}
-                  onChange={(newAmount) => handleAmountChange(newAmount)}
-                  asset={selectedAsset}
-                  allowFiat={!isAssetSend}
-                  onAssetAmountChange={isAssetSend ? handleAssetAmountChange : undefined}
-                  precision={isAssetSend ? selectedAssetDecimals : undefined}
-                  ticker={isAssetSend ? assetTicker : undefined}
-                  displayValue={isAssetSend ? centsToUnits(assetAmount, selectedAssetDecimals) : undefined}
-                  disabled={amountIsReadOnly}
-                />
-                <div style={{ display: 'flex', justifyContent: 'center' , width: '100%', marginTop: '-1rem' }}>
-                  <div style={{ width: '200px' }}>
-                   {!isAssetSend || seededAssetSymbol ? (
-                     <AssetSelector label='' selected={selectedAsset} onSelect={handleAssetSelect} selectedBalance = {selectedAssetBalanceSats}
-                      style = {{
-                      justifyContent: 'center',
-                     width: '235px',
-                     height: '36px',
-                     borderRadius : '2.5rem',
-                     fontSize: '14px',
-                     fontWeight: '600',
-                      padding: '1.3rem',
-                      }} />
-                   ) : null}
-                  </div>
-                </div>
+              <InlineAmountInput
+                variant='v2'
+                value={amount || 0}
+                onChange={(newAmount) => handleAmountChange(newAmount)}
+                asset={selectedAsset}
+                // Listed assets have a market price to toggle to fiat with; an
+                // unlisted one (no ASSET_LIST row) has none
+                allowFiat={!isAssetSend || Boolean(seededAssetSymbol)}
+                onAssetAmountChange={isAssetSend ? handleAssetAmountChange : undefined}
+                precision={isAssetSend ? selectedAssetDecimals : undefined}
+                ticker={isAssetSend ? assetTicker : undefined}
+                displayValue={isAssetSend ? centsToUnits(assetAmount, selectedAssetDecimals) : undefined}
+                disabled={amountIsReadOnly}
+              />
+            ) : null}
 
-                {/* Percentage Buttons */}
-                {!amountIsReadOnly && inputBalance > 0 ? (
-                <div style={{ display: 'flex', justifyContent: 'center', width: '100%', marginTop: '-1rem' }}>
-                    <FlexRow centered gap='0.7rem'>
-                      {[25, 50, 75, 100].map((percent) => (
-                        <button
-                          key={percent}
-                          onClick={() => handlePercentage(percent)}
-                          style={{
-                            background: 'var(--surface)',
-                            border: '1px solid var(--neutral-100)',
-                            borderRadius: '0.5rem',
-                            color: 'var(--neutral-700)',
-                            cursor: 'pointer',
-                            fontSize: '0.875rem',
-                            fontWeight: 500,
-                            padding: '0.5rem 1rem',
-                            transition: 'all 0.2s ease',
-                          }}
-                          onMouseEnter={(e) => {
-                            e.currentTarget.style.background = 'var(--neutral-100)'
-                            e.currentTarget.style.color = 'var(--black)'
-                          }}
-                          onMouseLeave={(e) => {
-                            e.currentTarget.style.background = 'var(--surface)'
-                            e.currentTarget.style.color = 'var(--neutral-700)'
-                          }}
-                        >
-                          {percent}%
-                        </button>
-                      ))}
-                    </FlexRow>
+            <div className='v2-stack v2-stack--centered v2-stack--loose'>
+              <AssetPill
+                symbol={selectedAsset}
+                label={assetPillLabel}
+                onClick={!isAssetSend || seededAssetSymbol ? () => setAssetSheetOpen(true) : undefined}
+              />
+
+              <div className='v2-stack'>
+                {isAssetSend && !seededAssetSymbol && selectedAssetId && !isAssetVerified(selectedAssetId) ? (
+                  <UnverifiedAssetNotice assetId={selectedAssetId} />
+                ) : null}
+
+                {/* An unlisted asset can only move over Arkade, so there's nothing to pick */}
+                <NetworkField
+                  label={networkLabel}
+                  icon={<NetworkLogo logo={networkLogo} />}
+                  onClick={isAssetSend && !seededAssetSymbol ? undefined : () => setNetworkSheetOpen(true)}
+                />
+
+                <AddressField
+                  name='send-address'
+                  value={recipient}
+                  placeholder={t(selectedNetworkConfig?.addressPlaceholder ?? 'placeholders.addressFallback')}
+                  onChange={handleRecipientChange}
+                  onEnter={handleEnter}
+                  onScan={() => setScan(true)}
+                  onAddressBook={() =>
+                    navigate(Pages.AppAddressBook, { selectionMode: true, returnTo: Pages.SendForm })
+                  }
+                />
+
+                {/* Lightning Invoice Details */}
+                {selectedMethod === TRANSFER_METHOD.lightning && invoice && satoshis ? (
+                  <div className='v2-panel'>
+                    <Text small color='var(--white70)'>
+                      {t('common.notifications.send.invoiceDeets')}
+                    </Text>
+                    <div className='v2-panel__row'>
+                      <Text small color='var(--white50)'>
+                        {t('common.general.amount')}
+                      </Text>
+                      <Text small bold>
+                        {prettyAmount(satoshis)}
+                      </Text>
+                    </div>
                   </div>
                 ) : null}
-              </>
-            ) : null}
 
-            {/* Lightning Invoice Details */}
-            {selectedMethod === TRANSFER_METHOD.lightning && invoice && satoshis ? (
-              <div
-                style={{
-                  background: 'var(--dark20)',
-                  border: '1px solid var(--dark50)',
-                  borderRadius: '0.75rem',
-                  padding: '1rem',
-                }}
-              >
-                <Text small color='var(--white70)'>
-                  {t('common.notifications.send.invoiceDeets')}
-                </Text>
-                <FlexCol gap='0.5rem'>
-                  <FlexRow between gap='0.5rem'>
-                    <Text small color='var(--white50)'>
-                      {t('common.general.amount')}
-                    </Text>
-                    <Text small bold>
-                      {prettyAmount(satoshis)}
-                    </Text>
-                  </FlexRow>
-                </FlexCol>
+                <SendInfoBox lines={infoLines} />
               </div>
-            ) : null}
-            <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', width: '100', gap:'1rem'}}>
-             {isAssetSend && !seededAssetSymbol ? (
-               <>
-                 <Text centered>Arkade</Text>
-                 {selectedAssetId && !isAssetVerified(selectedAssetId) ? (
-                   <UnverifiedAssetNotice assetId={selectedAssetId} />
-                 ) : null}
-               </>
-              ) : assetSupportsWrap(requireAssetConfig(selectedAsset).symbol, 'unwrap') ? (
-              <AssetNetworkSelector
-                assetSymbol={requireAssetConfig(selectedAsset).symbol}
-                mode='send'
-                label=''
-                selected={
-                  selectedMethod === TRANSFER_METHOD.bank
-                    ? 'bank'
-                    : (selectedMethod as AssetNetworkChoice)
-                }
-                onSelect={(choice) => {
-                  if (choice === TRANSFER_METHOD.bank) {
-                    setSendInfo({ ...sendInfo, method: TRANSFER_METHOD.bank })
-                    navigate(Pages.BankSend)
-                    return
-                  }
-                  if (choice === TRANSFER_METHOD.ark) {
-                    switchMethod(TRANSFER_METHOD.ark)
-                    return
-                  }
-                  // Native destination chain selected -> Arkade Unwrap flow.
-                  // A destination already pasted here carries over when it's
-                  // an address on that chain.
-                  const symbol = requireAssetConfig(selectedAsset).symbol
-                  const option = requireAssetChainOption(symbol, choice as SourceChainId, 'unwrap')
-                  const pasted = recipient.trim()
-                  setUnwrapSendInfo({
-                    assetSymbol: symbol,
-                    chainId: choice as SourceChainId,
-                    ticker: option.ticker,
-                    receiver: option.chain.isValidAddress(pasted) ? pasted : '',
-                  })
-                  navigate(Pages.UnwrapSend)
-                }}
-                style={{ borderRadius: '2.5rem' }}
-              />
-            ) : (
-            <NetworkSelector
-              assetSymbol={requireAssetConfig(selectedAsset).symbol}
-              mode='send'
-              label=''
-              selected={selectedMethod}
-              onSelect={(network) => {
-                // Navigate to bank send screen if bank is selected
-                if (network === TRANSFER_METHOD.bank) {
-                  setSendInfo({ ...sendInfo, method: TRANSFER_METHOD.bank })
-                  navigate(Pages.BankSend)
-                  return
-                }
-                switchMethod(network)
-              }}
-              style = {{
-                borderRadius : '2.5rem',
-              }}
-              
-            />
-            )}
-            <InputAddress
-              name='send-address'
-              focus={focus === 'recipient'}
-              label=''
-              placeholder={t(getNetworkConfig(selectedMethod)?.addressPlaceholder ?? 'placeholders.addressFallback') || 'Paste address'}
-              onChange={handleRecipientChange}
-              onEnter={handleEnter}
-              openAddressBook={() => navigate(Pages.AppAddressBook, { selectionMode: true, returnTo: Pages.SendForm })}
-              openScan={() => setScan(true)}
-              value={recipient}
-            />
-            
-            <InfoContainer>
-              {' '}
-              {selectedMethod === TRANSFER_METHOD.lightning && !invoice ? (
-                <InfoLine
-                  compact
-                  color='neutral'
-                  icon={termsIcon('info')}
-                  text= {t('placeholders.lightning.invoice')}
-                />
-              ) : null}{' '}
-              <TermsLines items={termsAndConditions} />
-              {methodFeeText ? <InfoLine compact color='orange' icon={termsIcon('receipt')} text={methodFeeText} /> : null}
-              {deductFromAmount ? (
-                <InfoLine compact color='orange' text={t('common.notifications.send.feesDeduction')}/>
-              ) : null}
-            </InfoContainer>
             </div>
+
             {tryingToSelfSend ? (
-              <div style={{ width: '100%' }}>
+              <div className='v2-full-width'>
                 <Text centered small>
                   {/* The tag in the string must not be a void HTML element.
                       These used to say <link>, which the Trans parser treats as
@@ -868,28 +811,46 @@ export default function SendForm() {
                       printed the tag as literal text and the object form
                       produced an empty <a> with the label outside it. */}
                   <Trans
-                    i18nKey="common.notifications.send.rollOverVTXO"
+                    i18nKey='common.notifications.send.rollOverVTXO'
                     components={{
-                      a: <a onClick={gotoRollover} />
+                      a: <a onClick={gotoRollover} />,
                     }}
                   />
                 </Text>
               </div>
             ) : null}
-          </FlexCol>
+          </div>
         </Padded>
       </Content>
       <ButtonsOnBottom>
-        {/* No backgroundColor/color here on purpose: an inline background beats the
-            `.button.dark` class, so hardcoding one painted this button a flat
-            translucent white in every state. Enabled and disabled then looked
-            identical — permanently greyed out — because the only thing
-            distinguishing them is `.button:disabled { opacity: 0.5 }` over the
-            variant's blue. Matches the Receive share button, which passes the
-            same style set without the colour overrides. */}
-        <Button onClick={handleContinue} label={label} icon={<img src = {checkMarkIcon} alt = 'checkMark' style = {{width: '16px', height: '16px', filter: 'brightness(0) invert(1)', marginLeft: '0.5rem'}} />} disabled={buttonDisabled}
-        style = {{ margin: '4px 0', fontFamily: 'Titillium Web', fontStyle:'semibold', fontWeight : 600, width: '100%', height: '48px', borderRadius: '16px'}} />
+        <div className='v2-stack'>
+          <Button
+            onClick={handleContinue}
+            label={label}
+            icon={<ConfirmIcon disabled={buttonDisabled} />}
+            disabled={buttonDisabled}
+            {...CONFIRM_BUTTON_PROPS}
+          />
+          {showShortcuts ? <AmountShortcuts onPick={handlePercentage} /> : null}
+        </div>
       </ButtonsOnBottom>
+      <OptionSheet
+        isOpen={assetSheetOpen}
+        onClose={() => setAssetSheetOpen(false)}
+        onSelect={(id) => handleAssetSelect(id as AssetSymbol)}
+        options={assetOptions}
+        selected={selectedAsset}
+        title={t('components.assetNet.selectAsset')}
+        searchable
+      />
+      <OptionSheet
+        isOpen={networkSheetOpen}
+        onClose={() => setNetworkSheetOpen(false)}
+        onSelect={handleNetworkSelect}
+        options={networkOptions}
+        selected={selectedMethod}
+        title={t('components.send.selectNetwork')}
+      />
     </>
   )
 }

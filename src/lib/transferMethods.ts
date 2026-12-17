@@ -12,7 +12,7 @@ export const TRANSFER_METHOD_OPTIONS: TransferMethod[] = ['bitcoin', 'ark', 'lig
 
 export const TRANSFER_METHOD_LABELS: Record<TransferMethod, string> = {
   bitcoin: 'Bitcoin (Native)',
-  ark: 'Bitcoin (Ark)',
+  ark: 'Bitcoin (Arkade)',
   lightning: 'Bitcoin (Lightning)',
   bank: 'Bank Transfer',
 }

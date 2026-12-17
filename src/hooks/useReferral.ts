@@ -44,7 +44,7 @@ export function useReferral() {
   }, [fetchData])
 
   const claim = useCallback(
-    async (address: string) => {
+    async (address: string): Promise<boolean> => {
       setClaimError(null)
       setClaimSuccess(false)
       setClaiming(true)
@@ -54,8 +54,10 @@ export function useReferral() {
         await claimReferralReward(accessToken, address)
         setClaimSuccess(true)
         await fetchData()
+        return true
       } catch (err) {
         setClaimError(err instanceof Error ? err.message : 'Failed to claim reward')
+        return false
       } finally {
         setClaiming(false)
       }

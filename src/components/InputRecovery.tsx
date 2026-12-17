@@ -120,7 +120,7 @@ export default function InputRecovery({ value, cursor, error, helperText, onChan
               >
                 <Autocomplete.List
                   aria-label={t('init.restore.wordSuggestions')}
-                  className='max-h-60 overflow-y-auto overscroll-contain p-1'
+                  className='max-h-60 overflow-x-hidden overflow-y-auto overscroll-contain p-1'
                 >
                   {(word: string) => (
                     <Autocomplete.Item

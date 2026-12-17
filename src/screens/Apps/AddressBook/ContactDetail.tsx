@@ -1,176 +1,201 @@
-import { useContext, useState, useMemo } from 'react'
+import { useContext, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { ChevronRight, Trash2 } from 'lucide-react'
 import { NavigationContext, Pages } from '../../../providers/navigation'
 import { FlowContext } from '../../../providers/flow'
 import Content from '../../../components/Content'
-import FlexCol from '../../../components/FlexCol'
-import FlexRow from '../../../components/FlexRow'
 import Header from '../../../components/Header'
 import Padded from '../../../components/Padded'
-import Text from '../../../components/Text'
-import Shadow from '../../../components/Shadow'
-import Button from '../../../components/Button'
-import ButtonsOnBottom from '../../../components/ButtonsOnBottom'
-import Focusable from '../../../components/Focusable'
-import AddIcon from '../../../icons/Add'
-import TrashIcon from '../../../icons/X'
+import { toast } from '../../../components/Toast'
+import { copyToClipboard } from '../../../lib/clipboard'
 import {
+  AddressBookEntry,
+  AddressType,
   getContactAddresses,
+  getContacts,
+  markAddressUsed,
   removeAddress,
   removeContact,
-  getAddressTypeName,
-  AddressBookEntry,
+  renameContact,
 } from '../../../lib/addressBook'
-import {useTranslation} from 'react-i18next'
-
-interface AddressEntryProps {
-  entry: AddressBookEntry
-  onDelete: (id: string) => void
-  onSelect?: (address: string) => void
-  selectionMode?: boolean
-}
-
-function AddressEntry({ entry, onDelete, onSelect, selectionMode }: AddressEntryProps) {
-  const truncateAddress = (addr: string) => {
-    if (addr.length <= 20) return addr
-    return `${addr.slice(0, 10)}...${addr.slice(-10)}`
-  }
-  const {t} = useTranslation()
-
-  return (
-    <Shadow>
-      <FlexRow between>
-        <Focusable onEnter={() => (selectionMode && onSelect ? onSelect(entry.address) : undefined)}>
-          <div
-            onClick={() => (selectionMode && onSelect ? onSelect(entry.address) : undefined)}
-            style={{
-              cursor: selectionMode ? 'pointer' : 'default',
-              flex: 1,
-              padding: '0.5rem 0',
-            }}
-          >
-            <FlexCol gap='0.25rem'>
-              <Text bold small>
-                {entry.label || getAddressTypeName(entry.type)}
-              </Text>
-              <Text tiny>{truncateAddress(entry.address)}</Text>
-            </FlexCol>
-          </div>
-        </Focusable>
-        {!selectionMode && (
-          <Focusable onEnter={() => onDelete(entry.id)} fit round>
-            <div
-              onClick={() => onDelete(entry.id)}
-              style={{ cursor: 'pointer', padding: '0.5rem' }}
-              aria-label={t('apps.addressBook.delAdd')}
-            >
-              <TrashIcon />
-            </div>
-          </Focusable>
-        )}
-      </FlexRow>
-    </Shadow>
-  )
-}
+import { APP_COLORS, FieldRow, Glyph, IconButton } from '../shared'
+import {
+  Avatar,
+  EntryLogo,
+  SectionLabel,
+  TextField,
+  TextLink,
+  entriesSummary,
+  entryTitle,
+  maskedIban,
+  shortAddress,
+  typeCaption,
+} from './shared'
 
 export default function ContactDetail() {
-  const {t} = useTranslation()
+  const { t } = useTranslation()
   const { navigate, navigationData, goBack, popTo } = useContext(NavigationContext)
   const { sendInfo, setSendInfo } = useContext(FlowContext)
-  const contactName = (navigationData?.contactName as string) || t('common.general.unkown')
   const selectionMode = navigationData?.selectionMode === true
   const returnTo = navigationData?.returnTo as Pages | undefined
+
+  const [contactName, setContactName] = useState((navigationData?.contactName as string) || '')
+  const [nameDraft, setNameDraft] = useState(contactName)
   const [refreshKey, setRefreshKey] = useState(0)
 
-  const addresses = useMemo(() => getContactAddresses(contactName), [contactName, refreshKey])
+  const entries = useMemo(
+    () => getContactAddresses(contactName),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [contactName, refreshKey],
+  )
+  const wallets = entries.filter((e) => e.type !== AddressType.Bank)
+  const banks = entries.filter((e) => e.type === AddressType.Bank)
 
-  const handleSelectAddress = (address: string) => {
-    // Update sendInfo with the selected address
-    setSendInfo({ ...sendInfo, address, recipient: address })
+  const handleBack = () => (selectionMode ? goBack() : navigate(Pages.AppAddressBook, { view: 'contacts' }))
 
-    // Navigate directly back to the originating screen if returnTo is set,
-    // skipping the intermediate AppAddressBook screen
-    if (returnTo !== undefined) {
-      popTo(returnTo)
-    } else {
-      goBack()
+  const selectEntry = (entry: AddressBookEntry) => {
+    markAddressUsed(entry.id)
+    setSendInfo({ ...sendInfo, address: entry.address, recipient: entry.address })
+    // Straight back to the send form, skipping the address book list.
+    if (returnTo !== undefined) popTo(returnTo)
+    else goBack()
+  }
+
+  const commitRename = () => {
+    const next = nameDraft.trim()
+    if (!next || next === contactName) return setNameDraft(contactName)
+    if (getContacts().includes(next)) {
+      toast(t('apps.addressBook.contactExists', { name: next }))
+      return setNameDraft(contactName)
+    }
+    renameContact(contactName, next)
+    setContactName(next)
+  }
+
+  const copyEntry = async (entry: AddressBookEntry) => {
+    try {
+      await copyToClipboard(entry.address)
+      toast(t('common.general.copyClipboard'))
+    } catch {
+      toast('Failed to copy')
     }
   }
 
-  const handleBack = () => {
-    navigate(Pages.AppAddressBook, selectionMode ? { selectionMode, returnTo } : undefined)
+  const deleteEntry = (entry: AddressBookEntry) => {
+    if (!confirm(t('apps.addressBook.delAddConf'))) return
+    removeAddress(entry.id)
+    if (entries.length <= 1) navigate(Pages.AppAddressBook, { view: 'contacts' })
+    else setRefreshKey((k) => k + 1)
   }
 
-  const handleAddAddress = () => {
-    navigate(Pages.AppAddressBookForm, { contactName, isContact: true })
-  }
-
-  const handleDeleteAddress = (id: string) => {
-    if (confirm(t('apps.addressBook.delAddConf'))) {
-      removeAddress(id)
-      setRefreshKey((k) => k + 1)
-      // If no more addresses, go back to address book
-      if (addresses.length <= 1) {
-        navigate(Pages.AppAddressBook)
-      }
-    }
-  }
-
-  const handleDeleteContact = () => {
-    if (confirm(t('apps.addressBook.delContact', {name: contactName}))) {
-      removeContact(contactName)
-      navigate(Pages.AppAddressBook)
-    }
+  const deleteContact = () => {
+    if (!confirm(t('apps.addressBook.delContact', { name: contactName }))) return
+    removeContact(contactName)
+    navigate(Pages.AppAddressBook, { view: 'contacts' })
   }
 
   return (
     <>
       <Header
-        text={selectionMode ? t('apps.addressBook.selectContact', {name: contactName}) : contactName}
+        text={
+          selectionMode ? t('apps.addressBook.selectContact', { name: contactName }) : t('apps.addressBook.contact')
+        }
         back={handleBack}
-        auxFunc={selectionMode ? undefined : handleAddAddress}
-        auxIcon={selectionMode ? undefined : <AddIcon />}
-        auxAriaLabel={selectionMode ? undefined : 'Add new address for contact'}
       />
       <Content>
         <Padded>
-          <FlexCol gap='1rem'>
-            {/* Contact info */}
-            <Shadow>
-              <FlexCol gap='0.25rem'>
-                <Text tiny>{t('apps.addressBook.contactName')}</Text>
-                <Text bold>{contactName}</Text>
-              </FlexCol>
-            </Shadow>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingBottom: 24 }}>
+            {/* Header */}
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: 8,
+                padding: '8px 0',
+              }}
+            >
+              <Avatar name={contactName} size={64} />
+              <p style={{ margin: 0, fontSize: 20, fontWeight: 600, color: 'var(--white)', textAlign: 'center' }}>
+                {contactName}
+              </p>
+              <span style={{ fontSize: 12, color: APP_COLORS.muted }}>{entriesSummary(t, entries)}</span>
+            </div>
 
-            {/* Addresses */}
-            <FlexCol gap='0.5rem'>
-              <Text bold small>
-                {t('apps.addressBook.addresses')} ({addresses.length})
-              </Text>
-              {addresses.length === 0 ? (
-                <div style={{ padding: '1rem', textAlign: 'center' }}>
-                  <Text>{t('apps.addressBook.noAddrContact')}</Text>
-                </div>
-              ) : (
-                addresses.map((entry) => (
-                  <AddressEntry
+            {selectionMode ? null : (
+              <div onBlur={commitRename} onKeyDown={(e) => (e.key === 'Enter' ? commitRename() : undefined)}>
+                <TextField
+                  label={t('apps.addressBook.contactName')}
+                  value={nameDraft}
+                  onChange={setNameDraft}
+                  placeholder={t('apps.addressBook.contactNamePh')}
+                  testId='address-book-rename'
+                />
+              </div>
+            )}
+
+            {wallets.length ? (
+              <>
+                <SectionLabel>{t('apps.addressBook.wallets')}</SectionLabel>
+                {wallets.map((entry) => (
+                  <FieldRow
                     key={entry.id}
-                    entry={entry}
-                    onDelete={handleDeleteAddress}
-                    onSelect={handleSelectAddress}
-                    selectionMode={selectionMode}
+                    testId='address-book-contact-wallet'
+                    label={entry.label ? `${typeCaption(t, entry.type)} · ${entry.label}` : typeCaption(t, entry.type)}
+                    value={shortAddress(entry.address)}
+                    icon={<EntryLogo type={entry.type} />}
+                    onClick={selectionMode ? () => selectEntry(entry) : undefined}
+                    right={
+                      selectionMode ? (
+                        <ChevronRight size={20} color={APP_COLORS.muted} />
+                      ) : (
+                        <>
+                          <IconButton label={t('common.general.copyAddress')} onClick={() => copyEntry(entry)}>
+                            <Glyph src='/images/icons/figma/copy.svg' />
+                          </IconButton>
+                          <IconButton label={t('apps.addressBook.delAdd')} onClick={() => deleteEntry(entry)}>
+                            <Trash2 size={20} color={APP_COLORS.muted} />
+                          </IconButton>
+                        </>
+                      )
+                    }
                   />
-                ))
-              )}
-            </FlexCol>
-          </FlexCol>
+                ))}
+              </>
+            ) : null}
+
+            {banks.length && !selectionMode ? (
+              <>
+                <SectionLabel>{t('apps.addressBook.bankAccounts')}</SectionLabel>
+                {banks.map((entry) => (
+                  <FieldRow
+                    key={entry.id}
+                    testId='address-book-contact-bank'
+                    label={typeCaption(t, entry.type)}
+                    value={`${entryTitle(t, entry)} · ${maskedIban(entry.address)}`}
+                    icon={<EntryLogo type={entry.type} />}
+                    onClick={() => navigate(Pages.AppAddressBookBankAccount, { id: entry.id })}
+                    right={<ChevronRight size={20} color={APP_COLORS.muted} />}
+                  />
+                ))}
+              </>
+            ) : null}
+
+            {selectionMode ? null : (
+              <TextLink
+                label={t('apps.addressBook.addWalletOrBank')}
+                onClick={() => navigate(Pages.AppAddressBookForm, { mode: 'contact', contactName })}
+                testId='address-book-contact-add'
+                dashed
+              />
+            )}
+          </div>
         </Padded>
       </Content>
-      {!selectionMode && (
-        <ButtonsOnBottom>
-          <Button onClick={handleAddAddress} label={t('apps.addressBook.addAddr')} />
-          <Button onClick={handleDeleteContact} label={t('apps.addressBook.delCont')} red />
-        </ButtonsOnBottom>
+      {selectionMode ? null : (
+        <div style={{ padding: '0 16px calc(var(--pill-navbar-slot, 0px) + 8px)' }}>
+          <TextLink label={t('apps.addressBook.deleteContact')} onClick={deleteContact} danger />
+        </div>
       )}
     </>
   )

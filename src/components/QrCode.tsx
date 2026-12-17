@@ -5,6 +5,9 @@ import { useReducedMotion } from '../hooks/useReducedMotion'
 
 interface QrCodeProps {
   value: string
+  /** White margin around the code, in modules. Four is the spec's safe default;
+   * the redesigned receive card uses one so the code fills its frame. */
+  quietModules?: number
 }
 
 // Finder pattern locations (7x7 squares at three corners)
@@ -76,7 +79,7 @@ function renderFinderPattern(
   return elements
 }
 
-export default function QrCode({ value }: QrCodeProps) {
+export default function QrCode({ value, quietModules = 4 }: QrCodeProps) {
   const prefersReduced = useReducedMotion()
   const prevMatrixRef = useRef<boolean[][] | null>(null)
   const renderCountRef = useRef(0)
@@ -87,7 +90,7 @@ export default function QrCode({ value }: QrCodeProps) {
     const matrix = encodeQR(value, 'raw', { ecc: 'medium', border: 0 })
     const size = matrix.length
     const moduleSize = 10
-    const quietZone = moduleSize * 4
+    const quietZone = moduleSize * quietModules
     const svgSize = size * moduleSize + quietZone * 2
 
     // Hardcoded for scanner reliability — QR must always be dark-on-white regardless of theme
@@ -201,7 +204,7 @@ export default function QrCode({ value }: QrCodeProps) {
         {elements}
       </svg>
     )
-  }, [value, prefersReduced])
+  }, [value, prefersReduced, quietModules])
 
   return (
     <FlexCol centered>

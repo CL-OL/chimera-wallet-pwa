@@ -57,7 +57,7 @@ export default function Shadow({
         ? `1px solid var(--${borderPurple ? 'purple' : 'dark10'})`
         : undefined,
     borderRadius: info
-      ? 'var(--info-container-radius)'
+      ? 20 // square-cornered like the 64px "Field" boxes, not the pill radius
       : input
         ? 'var(--info-container-radius)'
         : squared

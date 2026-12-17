@@ -1,32 +1,93 @@
 import { Tx } from './types'
-import { fromSatoshis, prettyDate } from './format'
-import { ASSETS } from './assets'
+import { prettyDate } from './format'
+import { ASSETS, getAssetSymbolByAssetId, prettyAssetAmount, requireAssetConfig, truncatedAssetId } from './assets'
+import { BTC_KEY } from './balanceHistory'
+import type { CachedAssetDetails } from './storage'
 
 export type StatementData = {
   date: string
   timestamp: number
   type: string
   txHash: string
+  assetKey: string
   assetTicker: string
   amount: string
 }
 
-export const formatTransactionForStatement = (tx: Tx): StatementData => {
-  const btcAmount = fromSatoshis(tx.amount)
-  const type = tx.type === 'sent' ? 'Withdrawal' : 'Deposit'
-  const amount = tx.type === 'sent' ? `-${btcAmount}` : `${btcAmount}`
-
-  return {
-    date: prettyDate(tx.createdAt),
-    timestamp: tx.createdAt * 1000,
-    type,
-    txHash: tx.roundTxid || tx.redeemTxid || tx.boardingTxid || '',
-    assetTicker: ASSETS.BTC.symbol,
-    amount,
-  }
+export interface StatementAsset {
+  ticker: string
+  decimals: number
+  icon?: string
 }
 
-export const filterTransactionsByDateRange = (txs: Tx[], startDate: Date, endDate: Date): StatementData[] => {
+export type AssetResolver = (key: string) => StatementAsset
+
+const listedLogo = (symbol: string): string => `/images/asset_logos/${symbol}.svg`
+
+/**
+ * Resolves asset keys the way the rest of the wallet does: BTC and the listed
+ * (CX wrapped) assets from the app's own config, so amounts use the original
+ * asset's precision as the home balance does; anything else from its on-chain
+ * metadata, falling back to a shortened id and 8 decimals.
+ */
+export const makeAssetResolver =
+  (metadataCache: Map<string, CachedAssetDetails>): AssetResolver =>
+  (key) => {
+    if (key === BTC_KEY) return { ticker: ASSETS.BTC.symbol, decimals: ASSETS.BTC.precision, icon: listedLogo('BTC') }
+    const symbol = getAssetSymbolByAssetId(key)
+    if (symbol) return { ticker: symbol, decimals: requireAssetConfig(symbol).precision, icon: listedLogo(symbol) }
+    const meta = metadataCache.get(key)?.metadata
+    return {
+      ticker: meta?.ticker ?? meta?.name ?? truncatedAssetId(key),
+      decimals: meta?.decimals ?? 8,
+      icon: meta?.icon,
+    }
+  }
+
+const abs = (n: bigint): bigint => (n < BigInt(0) ? -n : n)
+
+/**
+ * Every asset movement of one tx, signed. Same rules as balanceHistory's
+ * `txDeltas` (a swap's from leg leaves unless cancelled, its to leg arrives once
+ * completed; asset amounts come signed from the SDK), but kept in bigint so
+ * 18-decimal assets don't lose precision. Unlike `txDeltas`, a tx that carries
+ * assets doesn't list its BTC carrier amount, matching the transaction list.
+ */
+const txLegs = (tx: Tx): { key: string; amount: bigint; swap: boolean }[] => {
+  if (tx.type === 'swap') {
+    const swap = tx.assetSwap
+    if (!swap) return []
+    const legs = []
+    if (swap.status !== 'cancelled') legs.push({ key: swap.fromAssetId, amount: -swap.fromAmount, swap: true })
+    if (swap.status === 'completed') legs.push({ key: swap.toAssetId, amount: swap.toAmount, swap: true })
+    return legs
+  }
+  if (tx.assets?.length) return tx.assets.map((a) => ({ key: a.assetId, amount: BigInt(a.amount), swap: false }))
+  const sign = tx.type === 'sent' ? BigInt(-1) : tx.type === 'received' ? BigInt(1) : BigInt(0)
+  return sign && tx.amount ? [{ key: BTC_KEY, amount: sign * BigInt(tx.amount), swap: false }] : []
+}
+
+export const statementRowsForTx = (tx: Tx, resolve: AssetResolver): StatementData[] =>
+  txLegs(tx).map(({ key, amount, swap }) => {
+    const { ticker, decimals } = resolve(key)
+    const negative = amount < BigInt(0)
+    return {
+      date: prettyDate(tx.createdAt),
+      timestamp: tx.createdAt * 1000,
+      type: swap ? 'Swap' : negative ? 'Withdrawal' : 'Deposit',
+      txHash: tx.assetSwap?.id || tx.roundTxid || tx.redeemTxid || tx.boardingTxid || '',
+      assetKey: key,
+      assetTicker: ticker,
+      amount: `${negative ? '-' : ''}${prettyAssetAmount(abs(amount), decimals)}`,
+    }
+  })
+
+export const filterTransactionsByDateRange = (
+  txs: Tx[],
+  startDate: Date,
+  endDate: Date,
+  { resolve, assets }: { resolve: AssetResolver; assets?: string[] | null },
+): StatementData[] => {
   const startTime = startDate.getTime()
   const endTime = endDate.getTime()
 
@@ -35,8 +96,19 @@ export const filterTransactionsByDateRange = (txs: Tx[], startDate: Date, endDat
       const txTime = tx.createdAt * 1000
       return txTime >= startTime && txTime <= endTime
     })
-    .map(formatTransactionForStatement)
+    .flatMap((tx) => statementRowsForTx(tx, resolve))
+    .filter((row) => !assets || assets.includes(row.assetKey))
     .sort((a, b) => b.timestamp - a.timestamp)
+}
+
+export type StatementAssetOption = StatementAsset & { key: string }
+
+/** The assets the wallet's history has moved, BTC first: what the statement can be filtered by. */
+export const statementAssetOptions = (txs: Tx[], resolve: AssetResolver): StatementAssetOption[] => {
+  const keys = new Set(txs.flatMap((tx) => txLegs(tx).map((leg) => leg.key)))
+  return [...keys]
+    .map((key) => ({ key, ...resolve(key) }))
+    .sort((a, b) => (a.key === BTC_KEY ? -1 : b.key === BTC_KEY ? 1 : a.ticker.localeCompare(b.ticker)))
 }
 
 export type TablePdfParams = {
@@ -134,15 +206,22 @@ type GeneratePdfParams = {
   startingOn: string
   endingOn: string
   data: StatementData[]
-  balance: string
+  balances: string[]
+  assets?: string[]
 }
 
-export const generatePdf = async ({ startingOn, endingOn, data, balance }: GeneratePdfParams): Promise<void> => {
+export const generatePdf = async ({
+  startingOn,
+  endingOn,
+  data,
+  balances,
+  assets,
+}: GeneratePdfParams): Promise<void> => {
   try {
     await generateTablePdf({
       title: 'Account Statement',
-      subtitle: `Period: ${startingOn} to ${endingOn}`,
-      summary: [`Current Balance: ${balance}`],
+      subtitle: `Period: ${startingOn} to ${endingOn}${assets?.length ? ` · Assets: ${assets.join(', ')}` : ''}`,
+      summary: balances.map((b) => `Current Balance: ${b}`),
       head: ['Date', 'Type', 'Asset', 'Amount', 'Transaction Hash'],
       rows: data.map((item) => [
         item.date,

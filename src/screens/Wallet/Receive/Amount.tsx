@@ -2,15 +2,12 @@ import { useContext, useEffect, useRef, useState } from 'react'
 import Button from '../../../components/Button'
 import ButtonsOnBottom from '../../../components/ButtonsOnBottom'
 import { FlowContext } from '../../../providers/flow'
-import { NavigationContext, Pages } from '../../../providers/navigation'
 import Padded from '../../../components/Padded'
 import ErrorMessage from '../../../components/Error'
 import { getReceivingAddresses } from '../../../lib/asp'
 import { extractError } from '../../../lib/error'
 import Header from '../../../components/Header'
-import InfoContainer from '../../../components/InfoContainer'
 import Content from '../../../components/Content'
-import FlexCol from '../../../components/FlexCol'
 import { WalletContext } from '../../../providers/wallet'
 import { callFaucet, pingFaucet } from '../../../lib/faucet'
 import Loading from '../../../components/Loading'
@@ -19,8 +16,6 @@ import Success from '../../../components/Success'
 import { consoleError } from '../../../lib/logs'
 import { AspContext } from '../../../providers/asp'
 import { LimitsContext } from '../../../providers/limits'
-import { InfoLine } from '../../../components/Info'
-import ReceiveAddress from '../../../components/ReceiveAddress'
 import { useShare } from '../../../hooks/useShare'
 import { NotificationsContext } from '../../../providers/notifications'
 import { LnReceiveContext } from '../../../providers/lnReceive'
@@ -32,22 +27,17 @@ import {
   requireAssetConfig,
   type AssetSymbol,
 } from '../../../lib/assets'
-import { assetSupportsWrap, requireAssetChainOption, type SourceChainId } from '../../../lib/sourceChains'
-import AssetSelector from '../../../components/AssetSelector'
-import NetworkSelector from '../../../components/NetworkSelector'
-import AssetNetworkSelector, { type AssetNetworkChoice } from '../../../components/AssetNetworkSelector'
 import InlineAmountInput from '../../../components/InlineAmountInput'
-import FeesIcon from '../../../icons/Fees'
 import { TERMS_AND_CONDITIONS, TRANSFER_METHOD } from '../../../lib/transferMethods'
-import { TermsLines, termsIcon } from '../../../components/TermsInfo'
 import { useIncomingPayments } from '../../../hooks/useIncomingPayments'
-import checkMarkIcon from '../../../../public/images/icons/ CheckCheckMark.png'
-import {useTranslation} from 'react-i18next'
+import AssetIcon from '../../../icons/AssetIcon'
+import { NetworkLogo, OptionSheet, SendInfoBox, networkLogoFor, useTermsLines, type SendInfoLine } from '../Send/ui'
+import { DepositCard, SelectorField, receiveAssetOptions, useLeaveForReceiveNetwork, useReceiveNetworks } from './ui'
+import { useTranslation } from 'react-i18next'
 
 export default function ReceiveAmount() {
   const { aspInfo } = useContext(AspContext)
-  const { recvInfo, setRecvInfo, setWrapRecvInfo } = useContext(FlowContext)
-  const { navigate } = useContext(NavigationContext)
+  const { recvInfo, setRecvInfo } = useContext(FlowContext)
   const { notifyPaymentReceived } = useContext(NotificationsContext)
   const { validUtxoTx, validVtxoTx, utxoTxsAllowed, vtxoTxsAllowed } = useContext(LimitsContext)
   const { balance, svcWallet } = useContext(WalletContext)
@@ -64,7 +54,8 @@ export default function ReceiveAmount() {
   const [showQrCode, setShowQrCode] = useState(false)
   const [lnReceiveError, setLnReceiveError] = useState('')
   const { t } = useTranslation()
-
+  const [assetSheetOpen, setAssetSheetOpen] = useState(false)
+  const [networkSheetOpen, setNetworkSheetOpen] = useState(false)
 
   // Asset and network can be changed, initialized from wallet flow or defaults
   const [selectedAsset, setSelectedAsset] = useState<AssetSymbol>(
@@ -83,7 +74,8 @@ export default function ReceiveAmount() {
       return
     }
     const assetId = getWrappedAssetId(symbol)
-    const leavesBitcoinRails = selectedMethod === TRANSFER_METHOD.bitcoin || selectedMethod === TRANSFER_METHOD.lightning
+    const leavesBitcoinRails =
+      selectedMethod === TRANSFER_METHOD.bitcoin || selectedMethod === TRANSFER_METHOD.lightning
     if (leavesBitcoinRails) {
       setInvoice('')
       setSatoshis(0)
@@ -125,7 +117,12 @@ export default function ReceiveAmount() {
       })
   }, [svcWallet])
 
-  if (!svcWallet) return <Loading text= {t('common.general.loading')} />
+  const assetSymbol = requireAssetConfig(selectedAsset).symbol
+  const { options: networkOptions, labelFor: networkLabelFor } = useReceiveNetworks(assetSymbol)
+  const leaveForNetwork = useLeaveForReceiveNetwork()
+  const termsLines = useTermsLines(TERMS_AND_CONDITIONS.receive[selectedMethod] ?? [])
+
+  if (!svcWallet) return <Loading text={t('common.general.loading')} />
 
   const handleFaucet = async () => {
     try {
@@ -164,9 +161,6 @@ export default function ReceiveAmount() {
 
   // For Lightning, require amount before showing QR code
   const needsAmountInput = isLightningMethod && !satoshis
-
-  // Get T&Cs for current method
-  const termsAndConditions = TERMS_AND_CONDITIONS.receive[selectedMethod]
 
   const shareContent = { title: t('common.general.receive'), text: invoice || arkAddress || address }
 
@@ -260,128 +254,118 @@ export default function ReceiveAmount() {
       <>
         <Header text={t('common.general.success')} />
         <Content>
-          <Success headline={t('common.notifications.receive.faucetComplete')} text={t('common.notifications.receive.faucetReceived', { amount: displayAmount })} />
+          <Success
+            headline={t('common.notifications.receive.faucetComplete')}
+            text={t('common.notifications.receive.faucetReceived', { amount: displayAmount })}
+          />
         </Content>
       </>
     )
   }
-  
+
+  const handleNetworkSelect = (choice: string) => {
+    if (choice === selectedMethod) return
+    if (choice === TRANSFER_METHOD.bank || !(Object.values(TRANSFER_METHOD) as string[]).includes(choice)) {
+      leaveForNetwork(choice as Parameters<typeof leaveForNetwork>[0], assetSymbol, recvInfo.offchainAddr)
+      return
+    }
+    setInvoice('')
+    setShowQrCode(false)
+    setRecvInfo({ ...recvInfo, method: choice as typeof selectedMethod, invoice: undefined })
+  }
+
+  const cardTitle =
+    selectedMethod === TRANSFER_METHOD.lightning
+      ? t('common.notifications.receive.lightning.lightningInvoice')
+      : selectedMethod === TRANSFER_METHOD.ark
+        ? t('common.notifications.receive.arkade.arkadeAddress')
+        : t('common.notifications.receive.bitcoin.bitcoinAddress')
+
+  const infoLines: SendInfoLine[] = [
+    ...(needsAmountInput
+      ? [{ icon: 'info' as const, text: t('common.notifications.receive.lightning.lightningNetworkRcv') }]
+      : []),
+    ...(invoice ? [{ icon: 'info' as const, text: t('common.notifications.receive.lightning.tabOpen') }] : []),
+    ...termsLines,
+    ...(showLightningFees
+      ? [
+          {
+            icon: 'fees' as const,
+            text: t('common.notifications.receive.lightning.lightningFees', { amount: prettyAmount(lightningFee) }),
+          },
+        ]
+      : []),
+  ]
+
   return (
     <>
       <Header text='' back />
       <Content>
         <Padded>
-          <FlexCol>
+          <div className='v2-stack v2-stack--form'>
             <ErrorMessage error={Boolean(error)} text={error} />
 
-            {/* Amount Input for Lightning */}
+            {/* Lightning invoices carry an amount */}
             {isLightningMethod ? (
-              <InlineAmountInput value={satoshis} onChange={setSatoshis} asset={selectedAsset} />
+              <InlineAmountInput value={satoshis} onChange={setSatoshis} asset={selectedAsset} variant='v2' />
             ) : null}
-            <AssetSelector label = '' selected={selectedAsset} onSelect={handleAssetSelect} showValue iconSize = {40}
-            style = {{
-                     justifyContent: 'center',
-                     borderRadius : '2.5rem',
-            }} />
-            <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', width: '100', gap:'1rem'}}>
 
-            {assetSupportsWrap(requireAssetConfig(selectedAsset).symbol, 'wrap') ? (
-              <AssetNetworkSelector
-                assetSymbol={requireAssetConfig(selectedAsset).symbol}
-                mode='receive'
-                label=''
-                selected={
-                  selectedMethod === TRANSFER_METHOD.bank
-                    ? 'bank'
-                    : (selectedMethod as AssetNetworkChoice)
-                }
-                onSelect={(choice) => {
-                  if (choice === TRANSFER_METHOD.bank) {
-                    setRecvInfo({ ...recvInfo, method: TRANSFER_METHOD.bank })
-                    navigate(Pages.BankReceive)
-                    return
-                  }
-                  if (choice === TRANSFER_METHOD.ark) {
-                    setInvoice('')
-                    setShowQrCode(false)
-                    setRecvInfo({ ...recvInfo, method: TRANSFER_METHOD.ark, invoice: undefined })
-                    return
-                  }
-                  // Native source chain selected -> Arkade Wrap flow
-                  const symbol = requireAssetConfig(selectedAsset).symbol
-                  const option = requireAssetChainOption(symbol, choice as SourceChainId, 'wrap')
-                  setWrapRecvInfo({
-                    assetSymbol: symbol,
-                    chainId: choice as SourceChainId,
-                    ticker: option.ticker,
-                    receiver: recvInfo.offchainAddr ?? '',
-                  })
-                  navigate(Pages.WrapReceive)
-                }}
-                style={{ borderRadius: '2.5rem' }}
-              />
-            ) : (
-            <NetworkSelector
-              assetSymbol={requireAssetConfig(selectedAsset).symbol}
-              mode='receive'
-              label=''
-              selected={selectedMethod}
-              onSelect={(network) => {
-                if (network === TRANSFER_METHOD.bank) {
-                  setRecvInfo({ ...recvInfo, method: TRANSFER_METHOD.bank })
-
-                  navigate(Pages.BankReceive)
-                  return
-                }
-                setInvoice('')
-                setShowQrCode(false)
-                setRecvInfo({ ...recvInfo, method: network, invoice: undefined })
-              }}
-              style = {{
-                     borderRadius : '2.5rem',
-                    }}
+            <SelectorField
+              caption={t('common.general.receive')}
+              label={requireAssetConfig(selectedAsset).name}
+              icon={<AssetIcon symbol={selectedAsset} size={40} />}
+              onClick={() => setAssetSheetOpen(true)}
             />
-            )}
-            <InfoContainer>
-              {needsAmountInput ? (
-                <InfoLine
-                  compact
-                  icon={termsIcon('info')}
-                  text= {t('common.notifications.receive.lightning.lightningNetworkRcv')}
-                />
-              ) : null}
-              <TermsLines items={termsAndConditions} />
-              {showLightningFees ? (
-                <InfoLine
-                  compact
-                  color='orange'
-                  icon={<FeesIcon />}
-                  text={t('common.notifications.receive.lightning.lightningFees', { amount: prettyAmount(lightningFee) })}
-                />
-              ) : null}
-            </InfoContainer>
-            </div>
+            <SelectorField
+              caption={t('common.general.network')}
+              label={networkLabelFor(selectedMethod)}
+              icon={<NetworkLogo logo={networkLogoFor(selectedMethod)} />}
+              onClick={() => setNetworkSheetOpen(true)}
+            />
+
             {noPaymentMethods ? (
-              <div>{t('common.notifications.receive.invalidAmount')}</div>
+              <SendInfoBox lines={[{ icon: 'info', text: t('common.notifications.receive.invalidAmount') }]} />
             ) : showQrCode ? (
               lnReceiveError && isLightningMethod && !invoice ? (
                 <WarningBox text={lnReceiveError} />
               ) : (
-                <FlexCol centered>
-                  {invoice ? <InfoLine centered color='orange' text={t('common.notifications.receive.lightning.tabOpen')} /> : null}
-                  <ReceiveAddress value={qrValue} abbreviate={Boolean(invoice)} />
-                </FlexCol>
+                <DepositCard
+                  title={cardTitle}
+                  value={qrValue}
+                  abbreviate={Boolean(invoice)}
+                  onShare={canShare(shareContent) ? () => share(shareContent) : undefined}
+                />
               )
             ) : (
               <Loading text={t('common.notifications.receive.lightning.generateQR')} />
             )}
-          </FlexCol>
+
+            <SendInfoBox lines={infoLines} />
+          </div>
         </Padded>
       </Content>
-      <ButtonsOnBottom>
-        <Button label={t('common.general.share')} onClick={() => share(shareContent)} icon={<img src = {checkMarkIcon} alt = 'checkMark' style = {{width: '16px', height: '16px', filter: 'brightness(0) invert(0.7)', marginLeft: '0.5rem'}} />} disabled={!canShare(shareContent)} style = {{ margin: '4px 0', fontFamily: 'Titillium Web', fontStyle:'semibold', fontWeight : 600, width: '100%', height: '48px', borderRadius: '16px',}} />
-        {showFaucetButton ? <Button disabled={!satoshis} label={t('common.general.faucet')} onClick={handleFaucet} secondary /> : null}
-      </ButtonsOnBottom>
+      {showFaucetButton ? (
+        <ButtonsOnBottom>
+          <Button disabled={!satoshis} label={t('common.general.faucet')} onClick={handleFaucet} secondary />
+        </ButtonsOnBottom>
+      ) : null}
+      <OptionSheet
+        isOpen={assetSheetOpen}
+        onClose={() => setAssetSheetOpen(false)}
+        onSelect={(id) => handleAssetSelect(id as AssetSymbol)}
+        options={receiveAssetOptions()}
+        selected={selectedAsset}
+        title={t('components.assetNet.selectAsset')}
+        searchable
+      />
+      <OptionSheet
+        isOpen={networkSheetOpen}
+        onClose={() => setNetworkSheetOpen(false)}
+        onSelect={handleNetworkSelect}
+        options={networkOptions}
+        selected={selectedMethod}
+        title={t('components.receive.selectNetwork')}
+      />
     </>
   )
 }

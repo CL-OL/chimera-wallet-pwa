@@ -1,47 +1,80 @@
-/**
- * POS settings: payout currency and bank account live here; app-wide options
- * (language, display currency, everything else) open the regular Settings.
- */
-
-import { useContext } from 'react'
-import { Landmark } from 'lucide-react'
+import { useContext, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Content from '../../../components/Content'
-import FlexCol from '../../../components/FlexCol'
 import Header from '../../../components/Header'
-import Padded from '../../../components/Padded'
-import { maskBankAccount } from '../../../lib/bankTransferConfig'
-import { getPosSettings, isFiatPayout } from '../../../lib/pos'
+import { hapticSubtle } from '../../../lib/haptics'
+import { getPosSettings, isFiatPayout, setBtcPayout, type PosPayoutCurrency } from '../../../lib/pos'
 import { SettingsOptions } from '../../../lib/types'
 import { NavigationContext, Pages } from '../../../providers/navigation'
 import { OptionsContext } from '../../../providers/options'
-import { ConfigContext } from '../../../providers/config'
-import { PosRow, payoutCurrencyName } from './shared'
-import WalletIcon from '../../../icons/Wallet'
-import TransactionsIcon from '../../../icons/Transactions'
-import GlobeOutlineIcon from '../../../icons/GlobeOutline'
-import CogIcon from '../../../icons/Cog'
-import SettingsIcon from '../../../icons/Settings'
+import { Glyph } from '../shared'
+import { POS_COLORS, POS_CURRENCY_LOGOS, PosCard } from './shared'
 
-const iconStyle: React.CSSProperties = {
-  alignItems: 'center',
-  backgroundColor: '#000',
-  borderRadius: '50%',
-  color: '#fff',
-  display: 'flex',
-  flexShrink: 0,
-  height: 40,
-  justifyContent: 'center',
-  width: 40,
+// Order as in the design
+const CURRENCIES: PosPayoutCurrency[] = ['CHF', 'EUR', 'BTC']
+
+interface SettingsRowProps {
+  icon: string
+  /** Glyph size inside the 30px black disc. */
+  iconSize?: [number, number]
+  label: string
+  onClick: () => void
+  testId?: string
+}
+
+/** Row of the grouped options card: 30px icon disc, label, chevron. */
+function SettingsRow({ icon, iconSize = [15, 15], label, onClick, testId }: SettingsRowProps) {
+  return (
+    <button
+      type='button'
+      data-testid={testId}
+      onClick={() => {
+        hapticSubtle()
+        onClick()
+      }}
+      style={{
+        alignItems: 'center',
+        background: 'none',
+        border: 'none',
+        color: 'var(--white)',
+        cursor: 'pointer',
+        display: 'flex',
+        gap: 8,
+        height: 64,
+        padding: '0 16px',
+        textAlign: 'left',
+        width: '100%',
+      }}
+    >
+      <span
+        aria-hidden
+        style={{
+          alignItems: 'center',
+          background: '#000',
+          borderRadius: '50%',
+          display: 'flex',
+          flexShrink: 0,
+          height: 30,
+          justifyContent: 'center',
+          width: 30,
+        }}
+      >
+        <img src={icon} alt='' width={iconSize[0]} height={iconSize[1]} style={{ display: 'block' }} />
+      </span>
+      <span style={{ flex: 1, fontFamily: 'Titillium Web, sans-serif', fontSize: 14, fontWeight: 600, lineHeight: '16px' }}>
+        {label}
+      </span>
+      <Glyph src='/images/icons/figma/pos/chevron-right.svg' />
+    </button>
+  )
 }
 
 export default function PosSettings() {
   const { t } = useTranslation()
   const { navigate } = useContext(NavigationContext)
   const { setOption } = useContext(OptionsContext)
-  const { config } = useContext(ConfigContext)
 
-  const settings = getPosSettings()
+  const [settings, setSettings] = useState(getPosSettings)
   const fiat = isFiatPayout(settings.payoutCurrency)
 
   const openAppSettings = (option: SettingsOptions) => {
@@ -49,53 +82,71 @@ export default function PosSettings() {
     navigate(Pages.Settings)
   }
 
-  const icon = (node: React.ReactNode) => <span style={iconStyle}>{node}</span>
+  // BTC needs nothing more; a fiat payout needs its bank account, set up first
+  const choose = (currency: PosPayoutCurrency) => {
+    if (currency === settings.payoutCurrency) return
+    if (isFiatPayout(currency)) navigate(Pages.AppPosPayout, { currency })
+    else setSettings(setBtcPayout())
+  }
 
   return (
     <>
-      <Header text={t('apps.pos.settings.title')} back />
+      <Header
+        text={t('apps.pos.settings.title')}
+        back
+        auxIcon={<Glyph src='/images/icons/figma/pos/gear-green.svg' />}
+      />
       <Content>
-        <Padded>
-          <FlexCol gap='0.75rem'>
-            <PosRow
-              icon={icon(<WalletIcon />)}
-              label={t('apps.pos.settings.payout')}
-              detail={t(payoutCurrencyName(settings.payoutCurrency))}
-              onClick={() => navigate(Pages.AppPosPayout)}
-              testId='pos-settings-payout'
-            />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16, padding: '0 16px 16px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            {CURRENCIES.map((currency) => (
+              <PosCard
+                key={currency}
+                logo={<img src={POS_CURRENCY_LOGOS[currency]} alt='' width={40} height={40} style={{ display: 'block' }} />}
+                label={currency}
+                selected={settings.payoutCurrency === currency}
+                selectedBg={POS_COLORS.cardSelectedSettings}
+                onClick={() => choose(currency)}
+                testId={`pos-settings-currency-${currency}`}
+                style={{ width: '100%' }}
+              />
+            ))}
+          </div>
+
+          <div style={{ background: POS_COLORS.card, borderRadius: 16, overflow: 'hidden' }}>
             {fiat ? (
-              <PosRow
-                icon={icon(<Landmark size={20} />)}
+              <SettingsRow
+                icon='/images/icons/figma/pos/bank.svg'
                 label={t('apps.pos.settings.bank')}
-                detail={maskBankAccount(settings.bankData) || t('apps.pos.settings.notSet')}
                 onClick={() => navigate(Pages.AppPosPayout, { step: 'bank' })}
                 testId='pos-settings-bank'
               />
             ) : null}
-            <PosRow
-              icon={icon(<TransactionsIcon />)}
-              label={t('apps.pos.settings.history')}
-              onClick={() => navigate(Pages.AppPosHistory)}
-            />
-            <PosRow
-              icon={icon(<GlobeOutlineIcon />)}
+            <SettingsRow
+              icon='/images/icons/figma/pos/globe.svg'
+              iconSize={[16.5, 16.5]}
               label={t('apps.pos.settings.language')}
               onClick={() => openAppSettings(SettingsOptions.Language)}
             />
-            <PosRow
-              icon={icon(<CogIcon />)}
+            <SettingsRow
+              icon='/images/icons/figma/pos/currency.svg'
               label={t('apps.pos.settings.currency')}
-              detail={config.fiat}
               onClick={() => openAppSettings(SettingsOptions.Currency)}
             />
-            <PosRow
-              icon={icon(<SettingsIcon />)}
+            <SettingsRow
+              icon='/images/icons/figma/receipt.svg'
+              iconSize={[12, 13.33]}
+              label={t('apps.pos.settings.history')}
+              onClick={() => navigate(Pages.AppPosHistory)}
+              testId='pos-settings-history'
+            />
+            <SettingsRow
+              icon='/images/icons/figma/pos/cog.svg'
               label={t('apps.pos.settings.more')}
               onClick={() => openAppSettings(SettingsOptions.Menu)}
             />
-          </FlexCol>
-        </Padded>
+          </div>
+        </div>
       </Content>
     </>
   )

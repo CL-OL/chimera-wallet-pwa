@@ -1,6 +1,9 @@
 /**
  * Unwrap Send Screen (Arkade -> native chain).
- * Collect the destination, then the amount, and fund the bridge from this wallet.
+ * One form, like the other send methods: amount, destination and the bridge's
+ * terms. A quote is reserved as soon as the destination is a valid address on
+ * the chain (it carries the minimum amount), then the bridge is funded from
+ * this wallet.
  */
 
 import { useContext, useEffect, useRef, useState } from 'react'
@@ -8,16 +11,10 @@ import { useTranslation } from 'react-i18next'
 import Content from '../../../components/Content'
 import Header from '../../../components/Header'
 import Padded from '../../../components/Padded'
-import FlexCol from '../../../components/FlexCol'
-import FlexRow from '../../../components/FlexRow'
-import Text from '../../../components/Text'
 import Button from '../../../components/Button'
 import ButtonsOnBottom from '../../../components/ButtonsOnBottom'
 import ErrorMessage from '../../../components/Error'
-import Input from '../../../components/Input'
 import InlineAmountInput from '../../../components/InlineAmountInput'
-import InfoContainer from '../../../components/InfoContainer'
-import { InfoLine } from '../../../components/Info'
 import Loading from '../../../components/Loading'
 import Success from '../../../components/Success'
 import { NavigationContext, Pages } from '../../../providers/navigation'
@@ -28,13 +25,34 @@ import { sendAssets } from '../../../lib/asp'
 import { extractError } from '../../../lib/error'
 import { consoleError } from '../../../lib/logs'
 import {
+  ASSET_LIST,
   centsToUnits,
+  getDisplayTicker,
   getWrappedAssetId,
   prettyAssetAmount,
   requireAssetConfig,
   type AssetSymbol,
 } from '../../../lib/assets'
-import { requireSourceChain } from '../../../lib/sourceChains'
+import { requireAssetChainOption, requireSourceChain, type SourceChainId } from '../../../lib/sourceChains'
+import { TRANSFER_METHOD } from '../../../lib/transferMethods'
+import Scanner from '../../../components/Scanner'
+import AssetIcon from '../../../icons/AssetIcon'
+import {
+  AddressField,
+  AmountShortcuts,
+  AssetPill,
+  ConfirmIcon,
+  NetworkField,
+  NetworkLogo,
+  OptionSheet,
+  SendInfoBox,
+  CONFIRM_BUTTON_PROPS,
+  networkLogoFor,
+  useLeaveForNetwork,
+  useSendNetworks,
+  type SendInfoLine,
+  type SendOption,
+} from './ui'
 import { saveTransactionActivityMetadata } from '../../../lib/storage'
 import {
   SERVICE_FEE_PERCENT,
@@ -54,14 +72,14 @@ const statusLabel = (status: WrapQuote['status']): string => `common.notificatio
 export default function UnwrapSend() {
   const { t } = useTranslation()
   const { navigate, goBack } = useContext(NavigationContext)
-  const { unwrapSendInfo, setUnwrapSendInfo } = useContext(FlowContext)
+  const { unwrapSendInfo, setUnwrapSendInfo, setSendInfo } = useContext(FlowContext)
   const { assetBalances, assetMetadataCache, svcWallet } = useContext(WalletContext)
   const { notifyResult } = useContext(TxResultContext)
 
   const [receiver, setReceiver] = useState(unwrapSendInfo?.receiver ?? '')
-  const [step, setStep] = useState<'address' | 'amount'>(
-    unwrapSendInfo?.amount !== undefined || unwrapSendInfo?.quote ? 'amount' : 'address',
-  )
+  const [scan, setScan] = useState(false)
+  const [assetSheetOpen, setAssetSheetOpen] = useState(false)
+  const [networkSheetOpen, setNetworkSheetOpen] = useState(false)
   const [error, setError] = useState('')
   const [quoteRequest, setQuoteRequest] = useState<'idle' | 'loading' | 'failed'>('idle')
   const sendingRef = useRef(false)
@@ -81,17 +99,31 @@ export default function UnwrapSend() {
     txid || quote?.deposit_tx_hash || (quote && quote.status !== 'pending' && quote.status !== 'expired'),
   )
   const receiverSet = unwrapSendInfo?.receiver
-  const needsQuote =
-    step === 'amount' &&
-    !depositStarted &&
-    !sending &&
-    Boolean(receiverSet) &&
-    (!quote || quote.status === 'expired')
+  const needsQuote = !depositStarted && !sending && Boolean(receiverSet) && (!quote || quote.status === 'expired')
   const awaitingQuote = needsQuote && quoteRequest !== 'failed'
+
+  const assetSymbol = unwrapSendInfo?.assetSymbol ?? 'BTC'
+  const { options: networkOptions, labelFor: networkLabelFor } = useSendNetworks(assetSymbol)
+  const leaveForNetwork = useLeaveForNetwork()
 
   useEffect(() => {
     if (!unwrapSendInfo) navigate(Pages.SendForm)
   }, [unwrapSendInfo, navigate])
+
+  // The typed destination becomes the flow's receiver once it's a valid
+  // address on the chain; a new receiver needs a new quote.
+  useEffect(() => {
+    if (!unwrapSendInfo || !chain || depositStarted || sending) return
+    const destination = receiver.trim()
+    const valid = chain.isValidAddress(destination)
+    setError(destination && !valid ? t('errors.send.chain.invalidAddress', { chain: chain.name }) : '')
+    const next = valid ? destination : ''
+    if (next === (unwrapSendInfo.receiver ?? '')) return
+    setUnwrapSendInfo((prev) =>
+      prev && !prev.fundingId && !prev.txid ? { ...prev, receiver: next, quote: undefined } : prev,
+    )
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [receiver, unwrapSendInfo?.chainId])
 
   // The minimum unwrap amount only comes with a quote, so reserve one as soon as
   // the destination is set. handleSend still refreshes it before funding.
@@ -151,23 +183,6 @@ export default function UnwrapSend() {
   }, [quote?.id, quote?.status, notifyResult, t])
 
   if (!unwrapSendInfo || !chain || !assetConfig) return <Loading text={t('common.general.loading')} />
-
-  const handleContinue = () => {
-    if (!chain.isValidAddress(receiver)) {
-      setError(t('errors.send.chain.invalidAddress', { chain: chain.name }))
-      return
-    }
-    const destination = receiver.trim()
-    setError('')
-    setReceiver(destination)
-    setUnwrapSendInfo({
-      ...unwrapSendInfo,
-      receiver: destination,
-      amount,
-      quote: destination === unwrapSendInfo.receiver ? quote : undefined,
-    })
-    setStep('amount')
-  }
 
   const handleAmountChange = (value: bigint) => {
     setError('')
@@ -237,15 +252,6 @@ export default function UnwrapSend() {
     }
   }
 
-  const handleBack = () => {
-    if (step === 'amount' && !depositStarted) {
-      setError('')
-      setStep('address')
-    } else {
-      goBack()
-    }
-  }
-
   if (quote?.status === 'completed') {
     const payout = prettyQuoteAmount(quote.payout_amount, assetConfig.precision)
     return (
@@ -272,183 +278,224 @@ export default function UnwrapSend() {
     )
   }
 
-  const enteringAddress = step === 'address' && !depositStarted
+  if (scan) {
+    return (
+      <Scanner
+        close={() => setScan(false)}
+        label={t('common.notifications.unwrapService.destination', { name: chain.name })}
+        onData={(data) => {
+          setReceiver(data)
+          setScan(false)
+        }}
+        onError={setError}
+      />
+    )
+  }
+
   const insufficientFunds = amount > availableBalance
   const minAmount = quoteBaseUnits(quote?.min_amount)
   const belowMinimum = amount > BigInt(0) && amount < minAmount
+  const locked = sending || depositStarted
+
+  const handleNetworkSelect = (choice: string) => {
+    if (choice === unwrapSendInfo.chainId) return
+    if (choice === TRANSFER_METHOD.ark || choice === TRANSFER_METHOD.bank) {
+      leaveForNetwork(choice, assetSymbol, receiver)
+      return
+    }
+    // Another native chain: same screen, new destination chain
+    const option = requireAssetChainOption(assetSymbol, choice as SourceChainId, 'unwrap')
+    const destination = receiver.trim()
+    const keep = option.chain.isValidAddress(destination)
+    if (!keep) setReceiver('')
+    setUnwrapSendInfo({
+      ...unwrapSendInfo,
+      chainId: option.chain.id,
+      ticker: option.ticker,
+      receiver: keep ? destination : '',
+      quote: undefined,
+    })
+  }
+
+  // Any other asset is picked on the send form
+  const handleAssetSelect = (symbol: string) => {
+    if (symbol === assetSymbol) return
+    const assetIdFor = getWrappedAssetId(symbol)
+    setSendInfo((prev) => ({
+      ...prev,
+      assets: symbol === 'BTC' || !assetIdFor ? undefined : [{ assetId: assetIdFor, amount: BigInt(0) }],
+      method: symbol === 'BTC' ? undefined : TRANSFER_METHOD.ark,
+      satoshis: 0,
+    }))
+    navigate(Pages.SendForm)
+  }
+
+  const assetOptions: SendOption[] = ASSET_LIST.filter((asset) => !asset.comingSoon).map((asset) => ({
+    id: asset.symbol,
+    label: `${asset.name} ${getDisplayTicker(asset.symbol)}`,
+    icon: <AssetIcon symbol={asset.symbol} size={40} />,
+  }))
+
+  const infoLines: SendInfoLine[] = [
+    depositStarted && quote
+      ? {
+          icon: 'info',
+          text: t(
+            quote.status === 'pending' ? 'common.notifications.unwrapService.confirming' : statusLabel(quote.status),
+          ),
+        }
+      : { icon: 'info', text: t('common.notifications.send.feesDeduction') },
+    ...(!depositStarted && minAmount > BigInt(0)
+      ? [
+          {
+            icon: 'info' as const,
+            text: t('common.notifications.unwrapService.minAmount', {
+              amount: prettyMinAmount(minAmount, precision),
+              ticker: unwrapSendInfo.ticker,
+            }),
+          },
+        ]
+      : []),
+    {
+      icon: 'fees',
+      text: quote?.fee_amount
+        ? t('common.notifications.wrapService.serviceFee', {
+            rate: SERVICE_FEE_PERCENT,
+            amount: prettyQuoteAmount(quote.fee_amount, assetConfig.precision),
+            ticker: unwrapSendInfo.ticker,
+          })
+        : t('common.notifications.wrapService.feeRate', { rate: SERVICE_FEE_PERCENT }),
+    },
+    ...(quote?.network_fee_amount
+      ? [
+          {
+            icon: 'fees' as const,
+            text: t('common.notifications.unwrapService.networkFee', {
+              amount: prettyAssetAmount(quoteBaseUnits(quote.network_fee_amount), assetConfig.precision),
+              ticker: unwrapSendInfo.ticker,
+            }),
+          },
+        ]
+      : []),
+    ...(quote?.payout_amount
+      ? [
+          {
+            icon: 'info' as const,
+            text: t('common.notifications.unwrapService.payout', {
+              amount: prettyQuoteAmount(quote.payout_amount, assetConfig.precision),
+              ticker: unwrapSendInfo.ticker,
+            }),
+          },
+        ]
+      : []),
+  ]
+
+  const sendDisabled =
+    sending ||
+    awaitingQuote ||
+    !svcWallet ||
+    !assetId ||
+    !receiverSet ||
+    amount <= BigInt(0) ||
+    insufficientFunds ||
+    belowMinimum
 
   return (
     <>
-      <Header
-        text={t('common.notifications.unwrapService.sendHeader', { ticker: unwrapSendInfo.ticker, name: chain.name })}
-        back={sending ? false : handleBack}
-      />
+      <Header text='' back={sending ? false : goBack} />
       <Content>
         <Padded>
-          <FlexCol gap='1.5rem'>
+          <div className='v2-stack v2-stack--centered'>
             <ErrorMessage error={Boolean(error)} text={error} />
-            {enteringAddress ? (
-              <Input
-                label={t('common.notifications.unwrapService.destination', { name: chain.name })}
-                value={receiver}
-                onChange={setReceiver}
-                onEnter={handleContinue}
-                placeholder={chain.addressPlaceholder}
+
+            <InlineAmountInput
+              variant='v2'
+              ariaLabel={t('common.general.amount')}
+              value={Number(amount)}
+              onChange={(value) => handleAmountChange(BigInt(value))}
+              onAssetAmountChange={handleAmountChange}
+              asset={assetConfig.symbol as AssetSymbol}
+              ticker={unwrapSendInfo.ticker}
+              precision={precision}
+              displayValue={centsToUnits(amount, precision)}
+              disabled={locked}
+            />
+
+            <div className='v2-stack v2-stack--centered v2-stack--loose'>
+              <AssetPill
+                symbol={assetConfig.symbol}
+                label={`${assetConfig.name} - ${prettyAssetAmount(availableBalance, precision)} ${unwrapSendInfo.ticker}`}
+                onClick={locked ? undefined : () => setAssetSheetOpen(true)}
               />
-            ) : (
-              <>
-                {!depositStarted ? (
-                  <>
-                    <Text centered small color='neutral-500'>
-                      {t('common.general.amount')}
-                    </Text>
-                    <InlineAmountInput
-                      ariaLabel={t('common.general.amount')}
-                      value={Number(amount)}
-                      onChange={(value) => handleAmountChange(BigInt(value))}
-                      onAssetAmountChange={handleAmountChange}
-                      asset={assetConfig.symbol as AssetSymbol}
-                      ticker={unwrapSendInfo.ticker}
-                      precision={precision}
-                      displayValue={centsToUnits(amount, precision)}
-                      allowFiat={false}
-                      disabled={sending}
-                    />
-                    <Text centered small color='neutral-500'>
-                      {t('common.notifications.unwrapService.availableBalance', {
-                        amount: prettyAssetAmount(availableBalance, precision),
-                        ticker: unwrapSendInfo.ticker,
-                      })}
-                    </Text>
-                    {availableBalance > BigInt(0) ? (
-                      <FlexRow centered gap='0.7rem'>
-                        {[25, 50, 75, 100].map((percent) => (
-                          <button
-                            key={percent}
-                            type='button'
-                            disabled={sending}
-                            onClick={() => handleAmountChange((availableBalance * BigInt(percent)) / BigInt(100))}
-                            style={{
-                              background: 'var(--surface)',
-                              border: '1px solid var(--neutral-100)',
-                              borderRadius: '0.5rem',
-                              color: 'var(--neutral-700)',
-                              cursor: sending ? 'default' : 'pointer',
-                              fontSize: '0.875rem',
-                              fontWeight: 500,
-                              padding: '0.5rem 1rem',
-                            }}
-                          >
-                            {percent}%
-                          </button>
-                        ))}
-                      </FlexRow>
-                    ) : null}
-                  </>
-                ) : (
-                  <Text centered bold>
-                    {prettyAssetAmount(amount, precision)} {unwrapSendInfo.ticker}
-                  </Text>
-                )}
-                <FlexCol gap='0.25rem'>
-                  <Text small color='neutral-500'>
-                    {t('common.notifications.unwrapService.destination', { name: chain.name })}
-                  </Text>
-                  <Text small wrap>
-                    {unwrapSendInfo.receiver}
-                  </Text>
-                </FlexCol>
-                <InfoContainer>
-                  {depositStarted && quote ? (
-                    <InfoLine
-                      compact
-                      text={t(
-                        quote.status === 'pending'
-                          ? 'common.notifications.unwrapService.confirming'
-                          : statusLabel(quote.status),
-                      )}
-                    />
-                  ) : (
-                    <InfoLine compact text={t('common.notifications.send.feesDeduction')} />
-                  )}
-                  {!depositStarted && minAmount > BigInt(0) ? (
-                    <InfoLine
-                      compact
-                      text={t('common.notifications.unwrapService.minAmount', {
-                        amount: prettyMinAmount(minAmount, precision),
-                        ticker: unwrapSendInfo.ticker,
-                      })}
-                    />
-                  ) : null}
-                  <InfoLine
-                    compact
-                    text={
-                      quote?.fee_amount
-                        ? t('common.notifications.wrapService.serviceFee', {
-                            rate: SERVICE_FEE_PERCENT,
-                            amount: prettyQuoteAmount(quote.fee_amount, assetConfig.precision),
-                            ticker: unwrapSendInfo.ticker,
-                          })
-                        : t('common.notifications.wrapService.feeRate', { rate: SERVICE_FEE_PERCENT })
-                    }
-                  />
-                  {quote?.network_fee_amount ? (
-                    <InfoLine
-                      compact
-                      text={t('common.notifications.unwrapService.networkFee', {
-                        amount: prettyAssetAmount(
-                          quoteBaseUnits(quote.network_fee_amount),
-                          assetConfig.precision,
-                        ),
-                        ticker: unwrapSendInfo.ticker,
-                      })}
-                    />
-                  ) : null}
-                  {quote?.payout_amount ? (
-                    <InfoLine
-                      compact
-                      text={t('common.notifications.unwrapService.payout', {
-                        amount: prettyQuoteAmount(quote.payout_amount, assetConfig.precision),
-                        ticker: unwrapSendInfo.ticker,
-                      })}
-                    />
-                  ) : null}
-                </InfoContainer>
-              </>
-            )}
-          </FlexCol>
+
+              <div className='v2-stack'>
+                <NetworkField
+                  label={networkLabelFor(unwrapSendInfo.chainId)}
+                  icon={<NetworkLogo logo={networkLogoFor(unwrapSendInfo.chainId)} />}
+                  onClick={locked ? undefined : () => setNetworkSheetOpen(true)}
+                />
+
+                <AddressField
+                  name='unwrap-address'
+                  value={locked ? (unwrapSendInfo.receiver ?? receiver) : receiver}
+                  placeholder={chain.addressPlaceholder}
+                  onChange={setReceiver}
+                  onScan={() => setScan(true)}
+                  disabled={locked}
+                />
+
+                <SendInfoBox lines={infoLines} />
+              </div>
+            </div>
+          </div>
         </Padded>
       </Content>
       <ButtonsOnBottom>
-        {enteringAddress ? (
-          <Button label={t('common.general.continue')} onClick={handleContinue} disabled={!receiver.trim()} />
-        ) : depositStarted ? (
+        {depositStarted ? (
           <Button label={t('common.general.done')} onClick={() => navigate(Pages.Wallet)} secondary />
         ) : (
-          <Button
-            label={t(
-              sending
-                ? 'common.general.sendAsset'
-                : insufficientFunds
-                  ? 'errors.funds.insufficient'
-                  : belowMinimum
-                    ? 'common.notifications.unwrapService.belowMinimum'
-                    : 'common.confirmSend',
-            )}
-            onClick={handleSend}
-            disabled={
-              sending ||
-              awaitingQuote ||
-              !svcWallet ||
-              !receiverSet ||
-              !assetId ||
-              amount <= BigInt(0) ||
-              insufficientFunds ||
-              belowMinimum
-            }
-          />
+          <div className='v2-stack'>
+            <Button
+              label={t(
+                sending
+                  ? 'common.general.sendAsset'
+                  : insufficientFunds
+                    ? 'errors.funds.insufficient'
+                    : belowMinimum
+                      ? 'common.notifications.unwrapService.belowMinimum'
+                      : 'common.confirmSend',
+              )}
+              onClick={handleSend}
+              icon={<ConfirmIcon disabled={sendDisabled} />}
+              disabled={sendDisabled}
+              {...CONFIRM_BUTTON_PROPS}
+            />
+            {availableBalance > BigInt(0) ? (
+              <AmountShortcuts
+                disabled={sending}
+                onPick={(percent) => handleAmountChange((availableBalance * BigInt(percent)) / BigInt(100))}
+              />
+            ) : null}
+          </div>
         )}
       </ButtonsOnBottom>
+      <OptionSheet
+        isOpen={assetSheetOpen}
+        onClose={() => setAssetSheetOpen(false)}
+        onSelect={handleAssetSelect}
+        options={assetOptions}
+        selected={assetSymbol}
+        title={t('components.assetNet.selectAsset')}
+        searchable
+      />
+      <OptionSheet
+        isOpen={networkSheetOpen}
+        onClose={() => setNetworkSheetOpen(false)}
+        onSelect={handleNetworkSelect}
+        options={networkOptions}
+        selected={unwrapSendInfo.chainId}
+        title={t('components.send.selectNetwork')}
+      />
     </>
   )
 }

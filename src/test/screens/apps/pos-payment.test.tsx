@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import AppPosPayment from '../../../screens/Apps/Pos/Payment'
+import { PosPaymentPopup } from '../../../screens/Apps/Pos/PaymentPopup'
 import AppPosStatus from '../../../screens/Apps/Pos/Status'
 import PosSettlement from '../../../providers/posSettlement'
 import { NavigationContext, Pages } from '../../../providers/navigation'
@@ -65,7 +65,7 @@ const sale = (overrides: Partial<PosPayment> = {}) => {
 
 const requestReceive = vi.fn()
 
-function renderScreen(ui: React.ReactElement) {
+function renderScreen(ui: React.ReactElement, limits: Record<string, unknown> = {}) {
   const nav = {
     ...mockNavigationContextValue,
     navigate: vi.fn(),
@@ -78,7 +78,7 @@ function renderScreen(ui: React.ReactElement) {
     <NavigationContext.Provider value={nav}>
       <WalletContext.Provider value={{ ...mockWalletContextValue, svcWallet } as never}>
         <AspContext.Provider value={mockAspContextValue as never}>
-          <LimitsContext.Provider value={mockLimitsContextValue as never}>
+          <LimitsContext.Provider value={{ ...mockLimitsContextValue, ...limits } as never}>
             <LnReceiveContext.Provider value={{ ready: true, requestReceive }}>{ui}</LnReceiveContext.Provider>
           </LimitsContext.Provider>
         </AspContext.Provider>
@@ -88,35 +88,58 @@ function renderScreen(ui: React.ReactElement) {
   return { nav, ...view }
 }
 
-describe('POS payment screen', () => {
+describe('POS payment popup', () => {
   afterEach(() => {
     localStorage.clear()
     vi.clearAllMocks()
   })
 
+  const onClose = vi.fn()
+  const popup = <PosPaymentPopup paymentId='sale-1' onClose={onClose} />
+
   it('shows an Arkade QR for the sale', async () => {
     sale()
-    renderScreen(<AppPosPayment />)
-    await waitFor(() => expect(screen.getByTestId('pos-qr')).toBeInTheDocument())
-    expect(screen.getByText(ARK_ADDRESS)).toBeInTheDocument()
+    renderScreen(popup)
+    expect(screen.getByText('apps.pos.popup.scan')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByText('apps.pos.payment.generating')).not.toBeInTheDocument())
+    expect(screen.getByTestId('pos-qr').querySelector('svg')).toBeInTheDocument()
   })
 
-  it('moves to the status page, in its own place, once the sale is settled', async () => {
+  it('turns into the confirmed alert once the sale is settled', async () => {
     sale()
-    const { nav } = renderScreen(<AppPosPayment />)
-    await waitFor(() => expect(screen.getByTestId('pos-qr')).toBeInTheDocument())
+    renderScreen(popup)
 
     act(() => {
       updatePosPayment('sale-1', { status: 'completed', receivedSats: 20_000 })
     })
 
-    expect(nav.navigate).toHaveBeenCalledWith(Pages.AppPosStatus, { paymentId: 'sale-1' }, { replace: true })
+    expect(screen.getByTestId('pos-alert-confirmed')).toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('pos-alert-button'))
+    expect(onClose).toHaveBeenCalled()
   })
 
-  it('shows a short payment while waiting for the rest', async () => {
+  it('reports an over payment', () => {
+    sale({ status: 'completed', receivedSats: 25_000 })
+    renderScreen(popup)
+    expect(screen.getByTestId('pos-alert-overpaid')).toBeInTheDocument()
+  })
+
+  it('reports a short payment, then returns to the QR for the rest', () => {
     sale({ receivedSats: 10_000 })
-    renderScreen(<AppPosPayment />)
+    renderScreen(popup)
+
+    expect(screen.getByTestId('pos-alert-partial')).toBeInTheDocument()
     expect(screen.getByText('apps.pos.payment.partial')).toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('pos-alert-button'))
+
+    expect(screen.getByText('apps.pos.popup.scan')).toBeInTheDocument()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('denies an amount outside the Arkade limits', () => {
+    sale()
+    renderScreen(popup, { validVtxoTx: () => false })
+    expect(screen.getByTestId('pos-alert-denied')).toBeInTheDocument()
   })
 
   it('records the Lightning amount and keeps the sale open past the invoice expiry', async () => {
@@ -129,20 +152,20 @@ describe('POS payment screen', () => {
       invoiceExpiresAt: expiresAt,
     })
     sale({ method: 'lightning' })
-    renderScreen(<AppPosPayment />)
+    renderScreen(popup)
 
     await waitFor(() => expect(getPosPayment('sale-1')?.expectedSats).toBe(19_800))
     expect(getPosPayment('sale-1')?.openUntil).toBe(expiresAt * 1000 + POS_SALE_WINDOW_MS)
   })
 
-  it('closing keeps the sale open to a late payment', () => {
+  it('tapping outside closes it and keeps the sale open to a late payment', () => {
     sale()
-    const { nav, unmount } = renderScreen(<AppPosPayment />)
+    const { unmount } = renderScreen(popup)
 
-    fireEvent.click(screen.getByTestId('pos-payment-close'))
-    unmount() // what going back does
+    fireEvent.click(screen.getByTestId('pos-overlay'))
+    unmount() // what closing does
 
-    expect(nav.goBack).toHaveBeenCalled()
+    expect(onClose).toHaveBeenCalled()
     expect(getPosPayment('sale-1')).toMatchObject({ status: 'pending' })
     expect(getPosPayment('sale-1')!.openUntil).toBeGreaterThan(Date.now() + POS_SALE_WINDOW_MS - 5_000)
   })

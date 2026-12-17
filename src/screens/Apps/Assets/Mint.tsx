@@ -311,7 +311,7 @@ export default function AppAssetMint() {
                         </FlexRow>
                       </Shadow>
                       {showControlDropdown ? (
-                        <div style={{ maxHeight: '30vh', overflowY: 'auto', width: '100%' }}>
+                        <div style={{ maxHeight: '30vh', overflowX: 'hidden', overflowY: 'auto', width: '100%' }}>
                           <FlexCol gap='0.25rem'>
                             {controlAssetId ? (
                               <Shadow

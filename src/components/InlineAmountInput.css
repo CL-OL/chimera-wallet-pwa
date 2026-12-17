@@ -1,0 +1,85 @@
+/* Redesigned amount (variant 'v2', Figma "Amount / Input", Currency Swap=On):
+   SemiBold 38 number and Regular 18 unit on one baseline, value pill below. */
+
+.v2-amount {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px 0 4px;
+  width: 100%;
+}
+
+.v2-amount__value {
+  align-items: baseline;
+  color: white;
+  display: flex;
+  font-family: 'Titillium Web', sans-serif;
+  gap: 4px;
+  justify-content: center;
+}
+
+.v2-amount__input {
+  background: transparent;
+  border: none;
+  color: white;
+  font-family: 'Titillium Web', sans-serif;
+  font-size: 38px;
+  font-weight: 600;
+  line-height: 38px;
+  outline: none;
+  padding: 0;
+  text-align: right;
+}
+
+/* Long amounts step down so they still fit the screen */
+.v2-amount__input--long {
+  font-size: 28px;
+}
+
+/* The empty amount reads as a plain white "0" */
+.v2-amount__input::placeholder {
+  color: white;
+  opacity: 1;
+}
+
+.v2-amount__unit {
+  font-size: 18px;
+  font-weight: 400;
+}
+
+.v2-amount__swap {
+  align-items: center;
+  background: #25252a;
+  border: none;
+  border-radius: 40px;
+  color: white;
+  cursor: pointer;
+  display: flex;
+  font-family: 'Titillium Web', sans-serif;
+  font-size: 13px;
+  gap: 6px;
+  line-height: 16px;
+  padding: 4px 10px 4px 12px;
+}
+
+.v2-amount__swap:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+/* The glyph sits at the icon's 12.5% / 8.33% insets inside its 16px box */
+.v2-amount__swap-icon {
+  height: 16px;
+  position: relative;
+  width: 16px;
+}
+
+.v2-amount__swap-icon img {
+  display: block;
+  height: 75%;
+  left: 8.33%;
+  position: absolute;
+  top: 12.5%;
+  width: 83.34%;
+}
