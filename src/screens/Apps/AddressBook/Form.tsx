@@ -1,239 +1,305 @@
 import { useContext, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { NavigationContext, Pages } from '../../../providers/navigation'
 import Content from '../../../components/Content'
-import FlexCol from '../../../components/FlexCol'
-import FlexRow from '../../../components/FlexRow'
 import Header from '../../../components/Header'
 import Padded from '../../../components/Padded'
-import Text from '../../../components/Text'
-import Shadow from '../../../components/Shadow'
-import Button from '../../../components/Button'
 import ButtonsOnBottom from '../../../components/ButtonsOnBottom'
-import InputContainer from '../../../components/InputContainer'
 import Scanner from '../../../components/Scanner'
-import Focusable from '../../../components/Focusable'
-import TabSelector from './TabSelector'
-import ScanIcon from '../../../icons/Scan'
-import PasteIcon from '../../../icons/Paste'
+import SelectSheet from '../../../components/SelectSheet'
 import { pasteFromClipboard } from '../../../lib/clipboard'
-import { addAddress, AddressType, getAddressTypeName, isValidAddress } from '../../../lib/addressBook'
-import {useTranslation} from 'react-i18next'
-import { t } from 'i18next'
+import {
+  AddressType,
+  WALLET_ADDRESS_TYPES,
+  addAddress,
+  detectAddressType,
+  isValidAddress,
+  isValidBic,
+  isValidIban,
+  normalizeIban,
+} from '../../../lib/addressBook'
+import { AppButton, CheckIcon, FieldRow, Glyph, IconButton, SelectorChevron } from '../shared'
+import { EntryLogo, SectionLabel, TextField, TextLink, typeCaption, typeName } from './shared'
+import type { AddressBookFormData } from './Index'
 
-interface AddressTypeOptionProps {
+interface Draft {
+  key: number
   type: AddressType
-  selected: boolean
-  onSelect: (type: AddressType) => void
+  label: string
+  address: string
+  holder: string
+  holderAddress: string
+  iban: string
+  bic: string
 }
 
-function AddressTypeOption({ type, selected, onSelect }: AddressTypeOptionProps) {
-  const style: React.CSSProperties = {
-    padding: '0.75rem 1rem',
-    borderRadius: '0.5rem',
-    cursor: 'pointer',
-    border: selected ? '2px solid var(--blue-primary)' : '1px solid var(--dark20)',
-    backgroundColor: selected ? 'var(--blue-primary-10)' : 'transparent',
-    transition: 'all 0.2s ease',
-  }
+let nextKey = 1
+const newDraft = (type: AddressType = AddressType.Bitcoin, address = ''): Draft => ({
+  key: nextKey++,
+  type,
+  label: '',
+  address: type === AddressType.Bank ? '' : address,
+  holder: '',
+  holderAddress: '',
+  iban: type === AddressType.Bank ? address : '',
+  bic: '',
+})
 
-  return (
-    <Focusable onEnter={() => onSelect(type)}>
-      <div style={style} onClick={() => onSelect(type)}>
-        <Text bold={selected}>{getAddressTypeName(type)}</Text>
-      </div>
-    </Focusable>
-  )
-}
+const ACCOUNT_TYPES = [...WALLET_ADDRESS_TYPES, AddressType.Bank]
 
 export default function AddressBookForm() {
-  const { navigate, navigationData } = useContext(NavigationContext)
+  const { navigate, navigationData, goBack } = useContext(NavigationContext)
+  const { t } = useTranslation()
 
-  // Check if we're adding to an existing contact
-  const existingContactName = navigationData?.contactName as string | undefined
-  const forceContact = navigationData?.isContact as boolean | undefined
+  const data = (navigationData ?? { mode: 'account' }) as AddressBookFormData
+  const existingContact = data.contactName
+  const isContact = data.mode === 'contact' || Boolean(existingContact)
 
-  const [addressType, setAddressType] = useState<AddressType>(AddressType.Ark)
-  const [address, setAddress] = useState('')
-  const [label, setLabel] = useState('')
-  const [contactName, setContactName] = useState(existingContactName || '')
-  const [isContact, setIsContact] = useState(forceContact ?? false)
+  const [contactName, setContactName] = useState(existingContact ?? '')
+  const [drafts, setDrafts] = useState<Draft[]>(() => [newDraft(data.prefill?.type, data.prefill?.address)])
+  const [typePickerFor, setTypePickerFor] = useState<number | null>(null)
+  const [scanFor, setScanFor] = useState<number | null>(null)
   const [error, setError] = useState('')
-  const [scan, setScan] = useState(false)
 
-  const{t} = useTranslation()
+  const update = (key: number, changes: Partial<Draft>) =>
+    setDrafts((list) => list.map((d) => (d.key === key ? { ...d, ...changes } : d)))
 
-  const handleBack = () => {
-    navigate(Pages.AppAddressBook)
-  }
-
-  const handleSubmit = () => {
-    setError('')
-
-    // Validate address
-    if (!address.trim()) {
-      setError(t('errors.addressBook.enterAdd'))
-      return
-    }
-
-    if (!isValidAddress(address, addressType)) {
-      setError(t('errors.addressBook.invalidAdd',{name : getAddressTypeName(addressType).toLowerCase()}))
-      return
-    }
-
-    // Validate contact name if adding as contact
-    if (isContact && !contactName.trim()) {
-      setError(t('errors.addressBook.contactName'))
-      return
-    }
-
-    // Add the address
-    addAddress({
-      type: addressType,
-      address: address.trim(),
-      label: label.trim() || undefined,
-      contact: isContact ? contactName.trim() : null,
-    })
-
-    // Navigate back
-    if (existingContactName) {
-      navigate(Pages.AppAddressBookContact, { contactName: existingContactName })
-    } else {
-      navigate(Pages.AppAddressBook)
+  const paste = async (key: number) => {
+    try {
+      update(key, { address: (await pasteFromClipboard()).trim() })
+    } catch (err) {
+      console.error('Failed to read clipboard:', err)
     }
   }
+
+  const handleScan = (raw: string) => {
+    if (scanFor === null) return
+    const detected = detectAddressType(raw)
+    if (detected?.type === AddressType.Bank) update(scanFor, { type: AddressType.Bank, iban: detected.address })
+    else if (detected) update(scanFor, { type: detected.type, address: detected.address })
+    else update(scanFor, { address: raw.trim() })
+    setScanFor(null)
+  }
+
+  /** Validates every draft; returns an error message, or '' when all is fine. */
+  const validate = (): string => {
+    if (isContact && !contactName.trim()) return t('errors.addressBook.contactName')
+    for (const d of drafts) {
+      if (d.type === AddressType.Bank) {
+        if (!d.holder.trim()) return t('apps.addressBook.errHolder')
+        if (!isValidIban(d.iban)) return t('apps.addressBook.errIban')
+        if (d.bic.trim() && !isValidBic(d.bic)) return t('apps.addressBook.errBic')
+      } else {
+        if (!d.address.trim()) return t('errors.addressBook.enterAdd')
+        if (!isValidAddress(d.address.trim(), d.type))
+          return t('errors.addressBook.invalidAdd', { name: typeCaption(t, d.type).toLowerCase() })
+      }
+    }
+    return ''
+  }
+
+  const filled =
+    (!isContact || Boolean(contactName.trim())) &&
+    drafts.every((d) => (d.type === AddressType.Bank ? d.holder.trim() && d.iban.trim() : d.address.trim()))
+
+  const handleSave = () => {
+    const problem = validate()
+    setError(problem)
+    if (problem) return
+
+    const contact = isContact ? contactName.trim() : null
+    for (const d of drafts) {
+      if (d.type === AddressType.Bank) {
+        const iban = normalizeIban(d.iban)
+        addAddress({
+          type: AddressType.Bank,
+          address: iban,
+          label: d.label.trim() || undefined,
+          contact,
+          bank: {
+            holder: d.holder.trim(),
+            holderAddress: d.holderAddress.trim() || undefined,
+            iban,
+            bic: d.bic.trim().toUpperCase() || undefined,
+          },
+        })
+      } else {
+        addAddress({ type: d.type, address: d.address.trim(), label: d.label.trim() || undefined, contact })
+      }
+    }
+
+    if (existingContact) navigate(Pages.AppAddressBookContact, { contactName: existingContact })
+    else navigate(Pages.AppAddressBook, { view: isContact ? 'contacts' : 'accounts' })
+  }
+
+  const title = existingContact
+    ? t('apps.addressBook.addAddr')
+    : isContact
+      ? t('apps.addressBook.newContact')
+      : t('apps.addressBook.newAccount')
+
+  const saveLabel = isContact ? t('apps.addressBook.saveContact') : t('apps.addressBook.savePersonal')
+
+  const showAccountHeaders = isContact || drafts.length > 1
 
   return (
     <>
-      <Header text={existingContactName ? t('apps.addressBook.addAddr') : t('apps.addressBook.newAddr')} back={handleBack} />
+      <Header text={title} back={goBack} />
       <Content>
         <Padded>
-          <FlexCol gap='1.5rem'>
-              {/* Address type selector */}
-              <FlexCol gap='0.5rem'>
-                <Text bold small>
-                  {t('apps.addressBook.addrType')}
-                </Text>
-                <FlexRow gap='0.5rem'>
-                  {Object.values(AddressType).map((type) => (
-                    <AddressTypeOption
-                      key={type}
-                      type={type}
-                      selected={addressType === type}
-                      onSelect={setAddressType}
-                    />
-                  ))}
-                </FlexRow>
-              </FlexCol>
-
-              {/* My Account vs Contact toggle (only if not adding to existing contact) */}
-              {existingContactName ? null : (
-                <FlexCol gap='0.5rem'>
-                  <Text bold small>
-                    {t('apps.addressBook.save')}
-                  </Text>
-                  <TabSelector
-                    options={[
-                      { value: 'account', label: t('apps.addressBook.myAcc') },
-                      { value: 'contact', label: t('apps.addressBook.contact') },
-                    ]}
-                    selected={isContact ? 'contact' : 'account'}
-                    onChange={(value) => setIsContact(value === 'contact')}
-                  />
-                </FlexCol>
-              )}
-
-              {/* Contact name input (shown when adding as contact) */}
-              {isContact && !existingContactName ? (
-                <InputContainer label={t('apps.addressBook.contactName')}>
-                  <input
-                    className='input'
-                    value={contactName}
-                    placeholder={t('placeholders.contacts.name')}
-                    onChange={(e) => setContactName(e.target.value)}
-                  />
-                </InputContainer>
-              ) : null}
-
-              {/* Show existing contact name if adding to contact */}
-              {existingContactName ? (
-                <FlexCol gap='0.25rem'>
-                  <Text bold small>
-                    {t('apps.addressBook.contact')}
-                  </Text>
-                  <Shadow>
-                    <Text>{existingContactName}</Text>
-                  </Shadow>
-                </FlexCol>
-              ) : null}
-
-              {/* Label input (optional) */}
-              <InputContainer label='Label (optional)'>
-                <input
-                  className='input'
-                  value={label}
-                  placeholder={t('placeholders.contacts.accounts')}
-                  onChange={(e) => setLabel(e.target.value)}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingBottom: 24 }}>
+            {isContact ? (
+              existingContact ? (
+                <FieldRow label={t('apps.addressBook.contactName')} value={existingContact} />
+              ) : (
+                <TextField
+                  label={t('apps.addressBook.contactName')}
+                  value={contactName}
+                  onChange={setContactName}
+                  placeholder={t('apps.addressBook.contactNamePh')}
+                  testId='address-book-contact-name'
                 />
-              </InputContainer>
+              )
+            ) : null}
 
-              {/* Address input */}
-              <InputContainer
-                label={t('apps.addressBook.address')}
-                right={
-                  <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                    <div
-                      onClick={() => setScan(true)}
-                      style={{ cursor: 'pointer', display: 'flex', alignItems: 'center' }}
-                      aria-label={t('apps.addressBook.scanQR')}
-                    >
-                      <ScanIcon />
-                    </div>
-                    <div
-                      onMouseDown={async (e) => {
-                        e.preventDefault()
-                        e.stopPropagation()
-                        try {
-                          const clipboardText = await navigator.clipboard.readText()
-                          if (clipboardText) {
-                            setAddress(clipboardText)
-                          }
-                        } catch (err) {
-                          console.error('Failed to read clipboard:', err)
-                        }
-                      }}
-                      style={{ cursor: 'pointer', display: 'flex', alignItems: 'center' }}
-                      aria-label={t('common.general.pasteClipboard')}
-                    >
-                      <PasteIcon />
-                    </div>
+            {drafts.map((d, i) => (
+              <div key={d.key} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                {showAccountHeaders ? (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <SectionLabel>{t('apps.addressBook.accountN', { n: i + 1 })}</SectionLabel>
+                    {drafts.length > 1 ? (
+                      <IconButton
+                        label={t('common.general.remove')}
+                        onClick={() => setDrafts((list) => list.filter((x) => x.key !== d.key))}
+                      >
+                        <Glyph
+                          src='/images/icons/figma/close.svg'
+                          box={16}
+                          width={10}
+                          height={10}
+                          style={{ opacity: 0.6 }}
+                        />
+                      </IconButton>
+                    ) : null}
                   </div>
-                }
-              >
-                <input
-                  className='input'
-                  value={address}
-                  placeholder={t('placeholders.contacts.enterAddr',{name: getAddressTypeName(addressType).toLowerCase()})}
-                  onChange={(e) => setAddress(e.target.value)}
-                />
-              </InputContainer>
+                ) : null}
 
-              {/* Error message */}
-              {error ? (
-                <Text color='red' small>
-                  {error}
-                </Text>
-              ) : null}
-            </FlexCol>
-          </Padded>
-        </Content>
-        <ButtonsOnBottom>
-          <Button
-            onClick={handleSubmit}
-            label={isContact || existingContactName ? t('apps.addressBook.addContAddr') : t('apps.addressBook.addAcc')}
-          />
-        </ButtonsOnBottom>
-      {scan ? (
-        <Scanner close={() => setScan(false)} label={t('apps.addressBook.scanAddr')} onData={setAddress} onError={setError} />
+                <FieldRow
+                  label={t('apps.addressBook.accountType')}
+                  value={typeName(t, d.type)}
+                  icon={<EntryLogo type={d.type} />}
+                  right={<SelectorChevron />}
+                  onClick={() => setTypePickerFor(d.key)}
+                  testId='address-book-type'
+                />
+
+                {d.type === AddressType.Bank ? (
+                  <>
+                    <TextField
+                      label={t('apps.addressBook.holder')}
+                      value={d.holder}
+                      onChange={(holder) => update(d.key, { holder })}
+                      placeholder={t('apps.addressBook.holderPh')}
+                      testId='address-book-holder'
+                    />
+                    {!isContact ? (
+                      <TextField
+                        label={t('apps.addressBook.holderAddress')}
+                        value={d.holderAddress}
+                        onChange={(holderAddress) => update(d.key, { holderAddress })}
+                        placeholder={t('apps.addressBook.holderAddressPh')}
+                      />
+                    ) : null}
+                    <TextField
+                      label={t('apps.addressBook.iban')}
+                      value={d.iban}
+                      onChange={(iban) => update(d.key, { iban })}
+                      placeholder={t('apps.addressBook.ibanPh')}
+                      testId='address-book-iban'
+                      uppercase
+                    />
+                    {isContact ? (
+                      <TextField
+                        label={t('apps.addressBook.bic')}
+                        value={d.bic}
+                        onChange={(bic) => update(d.key, { bic })}
+                        placeholder={t('apps.addressBook.bicPh')}
+                        uppercase
+                      />
+                    ) : null}
+                  </>
+                ) : (
+                  <>
+                    <TextField
+                      label={t('apps.addressBook.walletName')}
+                      value={d.label}
+                      onChange={(label) => update(d.key, { label })}
+                      placeholder={t('apps.addressBook.walletNamePh')}
+                      testId='address-book-label'
+                    />
+                    <TextField
+                      label={t('apps.addressBook.address')}
+                      value={d.address}
+                      onChange={(address) => update(d.key, { address })}
+                      placeholder={t('apps.addressBook.addressPh')}
+                      testId='address-book-address'
+                      right={
+                        <>
+                          <IconButton label={t('apps.addressBook.scanQR')} onClick={() => setScanFor(d.key)}>
+                            <Glyph src='/images/icons/figma/qr.svg' />
+                          </IconButton>
+                          <IconButton label={t('common.general.pasteClipboard')} onClick={() => paste(d.key)}>
+                            <Glyph src='/images/icons/figma/clipboard.svg' />
+                          </IconButton>
+                        </>
+                      }
+                    />
+                  </>
+                )}
+              </div>
+            ))}
+
+            <TextLink
+              label={isContact ? t('apps.addressBook.addWalletOrBank') : t('apps.addressBook.addAnother')}
+              onClick={() => setDrafts((list) => [...list, newDraft()])}
+              testId='address-book-add-another'
+              dashed
+            />
+
+            {error ? <p style={{ margin: 0, fontSize: 13, color: 'var(--red)' }}>{error}</p> : null}
+          </div>
+        </Padded>
+      </Content>
+      <ButtonsOnBottom>
+        <AppButton
+          label={saveLabel}
+          onClick={handleSave}
+          icon={<CheckIcon />}
+          disabled={!filled}
+          testId='address-book-save'
+        />
+      </ButtonsOnBottom>
+
+      <SelectSheet
+        isOpen={typePickerFor !== null}
+        onClose={() => setTypePickerFor(null)}
+        onSelect={(id) => typePickerFor !== null && update(typePickerFor, { type: id as AddressType })}
+        options={ACCOUNT_TYPES.map((type) => ({
+          id: type,
+          label: typeName(t, type),
+          icon: <EntryLogo type={type} size={32} />,
+        }))}
+        selected={drafts.find((d) => d.key === typePickerFor)?.type}
+        title={t('apps.addressBook.accountType')}
+      />
+
+      {scanFor !== null ? (
+        <Scanner
+          close={() => setScanFor(null)}
+          label={t('apps.addressBook.scanAddr')}
+          onData={handleScan}
+          onError={setError}
+        />
       ) : null}
     </>
   )

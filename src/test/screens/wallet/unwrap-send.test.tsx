@@ -70,12 +70,12 @@ function Harness({
   )
 }
 
+// The destination is committed as soon as it's a valid address on the chain
 const enterDestination = (value = destination) => {
   fireEvent.change(screen.getByRole('textbox'), { target: { value } })
-  fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
 }
 
-// The amount step reserves a quote up front to learn the bridge minimum.
+// A valid destination reserves a quote up front to learn the bridge minimum.
 const waitForQuote = () => screen.findByText(/^Minimum: /)
 
 const enterAmount = (value: string) => {
@@ -115,15 +115,15 @@ afterEach(() => {
 describe('Send to chains', () => {
   it('validates the destination, then offers an amount and balance shortcuts without funding the quote', async () => {
     render(<Harness />)
-    expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Confirm sending' })).toBeDisabled()
     enterDestination('invalid')
     expect(screen.getByText('Enter a valid Ethereum address')).toBeInTheDocument()
-    expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument()
+    expect(bridge.createUnwrapQuote).not.toHaveBeenCalled()
 
     enterDestination(` ${destination} `)
     await waitForQuote()
-    expect(screen.getByText('100 USDT available')).toBeInTheDocument()
-    expect(screen.getByText(destination)).toBeInTheDocument()
+    expect(screen.queryByText('Enter a valid Ethereum address')).not.toBeInTheDocument()
+    expect(screen.getByText(/ - 100 USDT$/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Confirm sending' })).toBeDisabled()
 
     enterAmount('101')
@@ -145,11 +145,7 @@ describe('Send to chains', () => {
     expect(send).not.toHaveBeenCalled()
 
     fireEvent.click(screen.getByLabelText('Go back'))
-    expect(screen.getByRole('textbox')).toHaveValue(destination)
-    expect(goBack).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
-    expect(screen.getByRole('spinbutton', { name: 'Amount' })).toHaveValue(100)
-    expect(bridge.createUnwrapQuote).toHaveBeenCalledTimes(1)
+    expect(goBack).toHaveBeenCalledTimes(1)
   })
 
   it('shows the bridge minimum and blocks amounts below it', async () => {
@@ -215,7 +211,7 @@ describe('Send to chains', () => {
       amount: 0,
       assets: [{ assetId: getWrappedAssetId(symbol), amount }],
     })
-    expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument()
+    expect(screen.getByRole('spinbutton')).toBeDisabled()
     expect(screen.queryByText(quote.treasury)).not.toBeInTheDocument()
     expect(notifyResult).not.toHaveBeenCalledWith(true, expect.anything())
   })
@@ -312,8 +308,8 @@ describe('Send to chains', () => {
     )
     await act(() => vi.advanceTimersByTimeAsync(8000))
     view.rerender(<Harness screenKey='after-poll' />)
-    expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument()
-    expect(screen.getByText('20 USDT')).toBeInTheDocument()
+    expect(screen.getByRole('spinbutton', { name: 'Amount' })).toBeDisabled()
+    expect(screen.getByRole('spinbutton', { name: 'Amount' })).toHaveValue(20)
     expect(notifyResult).not.toHaveBeenCalled()
 
     quote = { ...quote, status: 'completed', payout_amount: '19000000' }

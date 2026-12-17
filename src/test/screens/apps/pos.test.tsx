@@ -16,6 +16,11 @@ import {
 } from '../../../lib/pos'
 import { mockConfigContextValue, mockNavigationContextValue } from '../mocks'
 
+// The payment popup has its own tests (pos-payment.test.tsx)
+vi.mock('../../../screens/Apps/Pos/PaymentPopup', () => ({
+  PosPaymentPopup: ({ paymentId }: { paymentId: string }) => <div data-testid='pos-popup'>{paymentId}</div>,
+}))
+
 // 1 EUR/CHF/USD = 1,000 sats keeps the arithmetic readable
 const fiatContext = {
   fiatDecimals: () => 2,
@@ -104,7 +109,7 @@ describe('POS onboarding', () => {
 describe('POS terminal', () => {
   afterEach(() => localStorage.clear())
 
-  it('creates a sale with the fiat value fixed and opens the payment QR', () => {
+  it('creates a sale with the fiat value fixed and opens the payment popup', () => {
     savePosSettings({ ...defaultPosSettings, onboarded: true })
     const { navigate } = renderPos()
 
@@ -113,23 +118,25 @@ describe('POS terminal', () => {
     press('1', '2', '.', '5', '0', '9')
     expect(screen.getByTestId('pos-amount')).toHaveTextContent('12.50')
 
-    fireEvent.click(screen.getByTestId('pos-note'))
-    fireEvent.change(screen.getByTestId('pos-note-input'), { target: { value: 'Two coffees' } })
-    fireEvent.click(screen.getByText('components.note.save'))
+    fireEvent.click(screen.getByTestId('pos-method-lightning'))
+    expect(screen.getByTestId('pos-method-lightning')).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByTestId('pos-method-ark'))
 
     fireEvent.click(screen.getByTestId('pos-confirm'))
 
     const [payment] = getPosPayments()
     expect(payment).toMatchObject({
       status: 'pending',
-      note: 'Two coffees',
+      note: '',
       method: 'ark',
       sats: 12_500,
       fiatAmount: 12.5,
       fiatCurrency: 'EUR',
       payoutCurrency: 'BTC',
     })
-    expect(navigate).toHaveBeenCalledWith(Pages.AppPosPayment, { paymentId: payment.id })
+    // QR popup over the terminal, no page change
+    expect(screen.getByTestId('pos-popup')).toHaveTextContent(payment.id)
+    expect(navigate).not.toHaveBeenCalled()
     // ready for the next customer
     expect(screen.getByTestId('pos-amount')).toHaveTextContent('0')
   })
@@ -148,7 +155,25 @@ describe('POS terminal', () => {
     expect(screen.queryByTestId('pos-key-.')).not.toBeInTheDocument()
   })
 
-  it('discards the amount and note', () => {
+  it('offers a key back to fiat on the empty BTC pad, and delete once typing', () => {
+    savePosSettings({ ...defaultPosSettings, onboarded: true })
+    renderPos()
+
+    fireEvent.click(screen.getByTestId('pos-unit')) // EUR -> BTC
+    expect(screen.getByTestId('pos-key-unit')).toHaveTextContent('EUR')
+    expect(screen.queryByTestId('pos-key-x')).not.toBeInTheDocument()
+
+    press('1')
+    expect(screen.queryByTestId('pos-key-unit')).not.toBeInTheDocument()
+    press('x')
+    expect(screen.getByTestId('pos-amount')).toHaveTextContent('0')
+
+    fireEvent.click(screen.getByTestId('pos-key-unit'))
+    expect(screen.getByTestId('pos-unit')).toHaveTextContent('EUR')
+    expect(screen.getByTestId('pos-key-x')).toBeInTheDocument()
+  })
+
+  it('discards the amount', () => {
     savePosSettings({ ...defaultPosSettings, onboarded: true })
     renderPos()
 

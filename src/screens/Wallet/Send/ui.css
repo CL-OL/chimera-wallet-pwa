@@ -1,0 +1,423 @@
+/*
+ * Redesigned send / receive kit (Figma "Chimera_APP-v2"): fields, network
+ * logos, info lines, option sheets, amount shortcuts and the confirm CTA.
+ * Shared by Send/ui.tsx and Receive/ui.tsx; the receive-only pieces are in
+ * Receive/ui.css.
+ */
+
+:root {
+  --v2-page: #101015;
+  --v2-field: #25252a;
+  --v2-card: #262629;
+  --v2-shortcut: #2c2c2e;
+  --v2-placeholder: #676870;
+  --v2-info: #9b9ca6;
+  --v2-shortcut-text: #ced0dd;
+  --v2-network-border: rgba(255, 255, 255, 0.16);
+  --v2-placeholder-border: rgba(255, 255, 255, 0.3);
+  --v2-font: 'Titillium Web', sans-serif;
+}
+
+/* ─── Text ─────────────────────────────────────────────────────────────── */
+
+/* Figma's "button" text style: SemiBold 14 / 16, 1px tracking */
+.v2-label {
+  color: white;
+  font-family: var(--v2-font);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  line-height: 16px;
+}
+
+/* Small caps caption over a value ("RECEIVE", "IBAN", …) */
+.v2-caption {
+  color: var(--v2-info);
+  font-family: var(--v2-font);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  line-height: 16px;
+  text-transform: uppercase;
+}
+
+/* ─── Layout helpers for the redesigned screens ────────────────────────── */
+
+.v2-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.v2-stack--centered {
+  align-items: center;
+}
+
+.v2-stack--loose {
+  gap: 24px;
+}
+
+.v2-stack--form {
+  padding-top: 16px;
+}
+
+.v2-full-width {
+  width: 100%;
+}
+
+/* ─── Buttons and icons ────────────────────────────────────────────────── */
+
+.v2-plain-button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+
+.v2-plain-button:disabled {
+  cursor: default;
+}
+
+/* An icon glyph centred in its Figma icon box, at the glyph's own size */
+.v2-icon {
+  align-items: center;
+  display: flex;
+  flex-shrink: 0;
+  height: 24px;
+  justify-content: center;
+  width: 24px;
+}
+
+.v2-icon img {
+  display: block;
+}
+
+.v2-icon--16 {
+  height: 16px;
+  width: 16px;
+}
+
+.v2-icon--18 {
+  height: 18px;
+  width: 18px;
+}
+
+.v2-icon--20 {
+  height: 20px;
+  width: 20px;
+}
+
+.v2-icon--faded {
+  opacity: 0.6;
+}
+
+/* The CTA glyph: white on the blue, dark on the disabled grey */
+.v2-icon--on-blue {
+  filter: brightness(0) invert(1);
+}
+
+.v2-icon--on-grey {
+  filter: brightness(0);
+}
+
+/* ─── Network logo (Figma "Logo / Network": square = network/method) ──── */
+
+.v2-network-box {
+  align-items: center;
+  border: 1px solid var(--v2-network-border);
+  border-radius: 10px;
+  box-sizing: border-box;
+  display: flex;
+  flex-shrink: 0;
+  height: 40px;
+  justify-content: center;
+  width: 40px;
+}
+
+.v2-network-box--placeholder {
+  border: 1px dashed var(--v2-placeholder-border);
+}
+
+.v2-network-box img,
+.v2-network-logo {
+  display: block;
+  flex-shrink: 0;
+}
+
+/* ─── Fields ───────────────────────────────────────────────────────────── */
+
+.v2-field {
+  align-items: center;
+  background: var(--v2-field);
+  border-radius: 20px;
+  box-sizing: border-box;
+  display: flex;
+  gap: 8px;
+  height: 64px;
+  padding: 8px 12px;
+  width: 100%;
+}
+
+.v2-field__text {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+
+.v2-field__column {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* A bare text input styled as the field's value */
+.v2-input {
+  background: transparent;
+  border: none;
+  color: white;
+  font-family: var(--v2-font);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  line-height: 16px;
+  min-width: 0;
+  outline: none;
+  padding: 0;
+  text-overflow: ellipsis;
+}
+
+.v2-input::placeholder {
+  color: var(--v2-placeholder);
+  opacity: 1;
+}
+
+.v2-input--grow {
+  flex: 1;
+}
+
+.v2-clear {
+  color: white;
+}
+
+.v2-row {
+  display: flex;
+  gap: 8px;
+}
+
+/* "Asset Pill": the asset and balance above the send form's fields */
+.v2-asset-pill {
+  align-items: center;
+  background: var(--v2-field);
+  border-radius: 40px;
+  box-sizing: border-box;
+  display: flex;
+  gap: 4px;
+  height: 36px;
+  min-width: 220px;
+  padding: 0 8px;
+}
+
+.v2-asset-pill__label {
+  flex: 1;
+  text-align: left;
+  white-space: nowrap;
+}
+
+/* "Invoice details" box of a Lightning send */
+.v2-panel {
+  background: var(--v2-field);
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+}
+
+.v2-panel__row {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+/* ─── Info lines ───────────────────────────────────────────────────────── */
+
+.v2-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.v2-info__line {
+  align-items: flex-start;
+  display: flex;
+  gap: 8px;
+}
+
+.v2-info__text {
+  color: var(--v2-info);
+  flex: 1;
+  font-family: var(--v2-font);
+  font-size: 12px;
+  margin: 0;
+  min-width: 0;
+}
+
+.v2-info__text strong {
+  font-weight: 700;
+}
+
+/* ─── Option sheet (Figma "Modal / Select Asset / Network") ────────────── */
+
+/* The sheet pads 20px; the design's rows sit 16px from the screen edge
+   (358px on a 390px screen) */
+.v2-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0 -4px;
+  padding-top: 12px;
+}
+
+.v2-sheet__title {
+  color: white;
+  font-family: var(--v2-font);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.7273px;
+  margin: 0;
+}
+
+.v2-sheet__list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.v2-sheet__search {
+  align-items: center;
+  background: var(--v2-field);
+  border-radius: 40px;
+  box-sizing: border-box;
+  display: flex;
+  gap: 4px;
+  height: 40px;
+  margin-bottom: 4px;
+  padding: 0 8px;
+}
+
+/* ─── Bank transfer pieces ─────────────────────────────────────────────── */
+
+.v2-currency-eur {
+  background: #024da1;
+  border-radius: 50%;
+  display: block;
+  flex-shrink: 0;
+  height: 40px;
+  overflow: hidden;
+  position: relative;
+  width: 40px;
+}
+
+/* The star ring sits at the design's insets inside the circle */
+.v2-currency-eur img {
+  display: block;
+  left: 14.26%;
+  position: absolute;
+  top: 11.96%;
+}
+
+.v2-currency-flag {
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.v2-step {
+  color: var(--v2-placeholder);
+  font-family: var(--v2-font);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  line-height: 16px;
+  margin: 0;
+  text-align: center;
+}
+
+/* "Summary & Info": the amount the bank transfer moves */
+.v2-summary {
+  align-items: center;
+  background: var(--v2-field);
+  border-radius: 20px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  width: 100%;
+}
+
+.v2-summary__text {
+  color: white;
+  font-family: var(--v2-font);
+  font-size: 12px;
+  line-height: 12px;
+  margin: 0;
+}
+
+/* ─── Amount shortcuts ─────────────────────────────────────────────────── */
+
+.v2-shortcuts {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+.v2-shortcut {
+  background: var(--v2-shortcut);
+  border: none;
+  border-radius: 16px;
+  color: var(--v2-shortcut-text);
+  cursor: pointer;
+  flex: 1;
+  font-family: var(--v2-font);
+  font-size: 12px;
+  font-weight: 600;
+  height: 37px;
+  letter-spacing: 1px;
+  padding: 0 8px;
+  text-transform: uppercase;
+}
+
+.v2-shortcut:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+/* ─── Confirm CTA ──────────────────────────────────────────────────────── */
+
+/* "Button / Confirm Send". When it can be clicked it keeps the app's standard
+   blue (.button.dark) like every other primary action; only the disabled look
+   comes from the design. The extra `button` keeps these ahead of .button.dark
+   and .button:disabled, and opacity is pinned so the latter doesn't dim the
+   grey further. */
+button.button.v2-cta {
+  border: none;
+  border-radius: 16px;
+  font-family: var(--v2-font);
+  font-size: 14px;
+  font-weight: 600;
+  height: 48px;
+  letter-spacing: 1px;
+  margin: 0;
+  opacity: 1;
+  text-transform: uppercase;
+  width: 100%;
+}
+
+button.button.v2-cta:disabled {
+  background: rgba(255, 255, 255, 0.25);
+  color: var(--v2-page);
+  opacity: 1;
+}

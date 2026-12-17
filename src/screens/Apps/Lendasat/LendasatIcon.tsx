@@ -1,5 +1,5 @@
-export default function LendasatIcon({ big }: { big?: boolean }) {
-  const size = big ? 78 : 55
+export default function LendasatIcon({ big, size: sizeProp }: { big?: boolean; size?: number }) {
+  const size = sizeProp ?? (big ? 78 : 55)
   return (
     <svg width={size} height={size} viewBox='0 0 608 608' fill='none' xmlns='http://www.w3.org/2000/svg'>
       <circle cx='304' cy='304' r='277.5' stroke='var(--white)' strokeWidth='43' />

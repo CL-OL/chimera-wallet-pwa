@@ -40,21 +40,20 @@ import {
 import { assetSupportsWrap, requireAssetChainOption, type SourceChainId } from '../../lib/sourceChains'
 import Header from '../../components/Header'
 import TransactionsIcon from '../../icons/Transactions'
-import AssetSelector from '../../components/AssetSelector'
-import NetworkSelector from '../../components/NetworkSelector'
-import AssetNetworkSelector, { type AssetNetworkChoice } from '../../components/AssetNetworkSelector'
+import { type AssetNetworkChoice } from '../../components/AssetNetworkSelector'
+import { OptionSheet, useSendNetworks } from './Send/ui'
+import { receiveAssetOptions, useReceiveNetworks } from './Receive/ui'
 import { TRANSFER_METHOD, type TransferMethod } from '../../lib/transferMethods'
 import StakingBanner from '../../components/StakingBanner'
 import InstallBanner from '../../components/InstallBanner'
 import BannerCarousel from '../../components/BannerCarousel'
-import {useTranslation} from 'react-i18next'
+import { useTranslation } from 'react-i18next'
 
 export default function Wallet() {
   const { aspInfo } = useContext(AspContext)
   const { announcement } = useContext(AnnouncementContext)
   const { config, updateConfig } = useContext(ConfigContext)
-  const { setRecvInfo, setSendInfo, setWrapRecvInfo, setUnwrapSendInfo, setAssetInfo } =
-    useContext(FlowContext)
+  const { setRecvInfo, setSendInfo, setWrapRecvInfo, setUnwrapSendInfo, setAssetInfo } = useContext(FlowContext)
   const { isInitialLoad, navigate, navigationCount, screen } = useContext(NavigationContext)
   const { balance, dataReady, txs, assetBalances, assetMetadataCache, isAssetVerified } = useContext(WalletContext)
   const { toFiat } = useContext(FiatContext)
@@ -63,8 +62,8 @@ export default function Wallet() {
 
   const pwaInstalled = usePwaInstalled()
   const dismissed = (config?.dismissedBanners ?? []).includes('pwa-install')
-  
-  const {t} = useTranslation()
+
+  const { t } = useTranslation()
 
   const iosInstallDescription = (): string => {
     switch (getIOSBrowser()) {
@@ -81,14 +80,10 @@ export default function Wallet() {
     }
   }
 
-  const pwaDescription = isIOS()
-    ? iosInstallDescription()
-    : t('networks.browser.installDescr')
+  const pwaDescription = isIOS() ? iosInstallDescription() : t('networks.browser.installDescr')
 
   const [showInstallBanner, setShowInstallBanner] = useState(Boolean(!dismissed && !pwaInstalled))
-  const [showStakingBanner, setShowStakingBanner] = useState(
-    !(config?.dismissedBanners ?? []).includes('staking'),
-  )
+  const [showStakingBanner, setShowStakingBanner] = useState(!(config?.dismissedBanners ?? []).includes('staking'))
   const dismissBanner = (id: string) => {
     if (!config) return
     const dismissedBanners = [...(config.dismissedBanners ?? []), id]
@@ -295,8 +290,7 @@ export default function Wallet() {
   // other listed asset at the price the asset list shows. Assets with no price
   // source (and unlisted ones) add nothing, as they show no fiat value there.
   const totalFiat = assetBalancesForList.reduce(
-    (sum, { symbol, balance: units }) =>
-      symbol === ASSETS.BTC.symbol ? sum : sum + units * getPriceData(symbol).rate,
+    (sum, { symbol, balance: units }) => (symbol === ASSETS.BTC.symbol ? sum : sum + units * getPriceData(symbol).rate),
     toFiat(balance),
   )
 
@@ -329,39 +323,21 @@ export default function Wallet() {
             </FlexCol>
           </Padded>
         </Content>
-        {/* Modal selectors - only render when needed */}
-        {showAssetSelector ? (
-          <AssetSelector
-            selected={selectedFlowAsset}
-            onSelect={handleAssetSelected}
-            isOpen={showAssetSelector}
-            setIsOpen={setShowAssetSelector}
-          />
-        ) : null}
-        {showNetworkSelector ? (
-          assetSupportsWrap(
-            requireAssetConfig(selectedFlowAsset).symbol,
-            flowMode === 'send' ? 'unwrap' : 'wrap',
-          ) ? (
-            <AssetNetworkSelector
-              assetSymbol={requireAssetConfig(selectedFlowAsset).symbol}
-              mode={flowMode === 'send' ? 'send' : 'receive'}
-              selected={selectedNetwork as AssetNetworkChoice | undefined}
-              onSelect={handleAssetNetworkChoice}
-              isOpen={showNetworkSelector}
-              setIsOpen={setShowNetworkSelector}
-            />
-          ) : (
-            <NetworkSelector
-              assetSymbol={requireAssetConfig(selectedFlowAsset).symbol}
-              mode={flowMode === 'send' ? 'send' : 'receive'}
-              selected={selectedNetwork}
-              onSelect={handleNetworkSelected}
-              isOpen={showNetworkSelector}
-              setIsOpen={setShowNetworkSelector}
-            />
-          )
-        ) : null}
+        <FlowSheets
+          mode={flowMode}
+          assetSymbol={selectedFlowAsset}
+          selectedNetwork={selectedNetwork}
+          assetOpen={showAssetSelector}
+          networkOpen={showNetworkSelector}
+          onAssetClose={() => setShowAssetSelector(false)}
+          onNetworkClose={() => setShowNetworkSelector(false)}
+          onAsset={handleAssetSelected}
+          onNetwork={(choice) =>
+            assetSupportsWrap(requireAssetConfig(selectedFlowAsset).symbol, flowMode === 'send' ? 'unwrap' : 'wrap')
+              ? handleAssetNetworkChoice(choice as AssetNetworkChoice)
+              : handleNetworkSelected(choice as TransferMethod)
+          }
+        />
       </>
     )
   }
@@ -398,34 +374,32 @@ export default function Wallet() {
                   </FlexRow>
                 </WalletStaggerChild>
                 <WalletStaggerChild animate={shouldStagger}>
-                {showInstallBanner || showStakingBanner ? (
-                <div style={{ display: 'flex', flexDirection: 'column', paddingTop: 'var(--banner-padding-top)' }}>
-                  {/* Install first: saving the app to the home screen matters
+                  {showInstallBanner || showStakingBanner ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', paddingTop: 'var(--banner-padding-top)' }}>
+                      {/* Install first: saving the app to the home screen matters
                       more than the token promo, which comes second. */}
-                  <BannerCarousel>
-                    {showInstallBanner ? (
-                      <InstallBanner
-                        description={pwaDescription}
-                        action={
-                          canPromptInstall()
-                            ? {
-                                label: t('networks.browser.install'),
-                                onClick: async () => {
-                                  const outcome = await promptPwaInstall().catch(() => null)
-                                  if (outcome) dismissPwaBanner()
-                                },
-                              }
-                            : undefined
-                        }
-                        onDismiss={dismissPwaBanner}
-                      />
-                    ) : null}
-                    {showStakingBanner ? (
-                      <StakingBanner variant='home' onDismiss={dismissStakingBanner} />
-                    ) : null}
-                  </BannerCarousel>
-                </div>
-                ) : null}
+                      <BannerCarousel>
+                        {showInstallBanner ? (
+                          <InstallBanner
+                            description={pwaDescription}
+                            action={
+                              canPromptInstall()
+                                ? {
+                                    label: t('networks.browser.install'),
+                                    onClick: async () => {
+                                      const outcome = await promptPwaInstall().catch(() => null)
+                                      if (outcome) dismissPwaBanner()
+                                    },
+                                  }
+                                : undefined
+                            }
+                            onDismiss={dismissPwaBanner}
+                          />
+                        ) : null}
+                        {showStakingBanner ? <StakingBanner variant='home' onDismiss={dismissStakingBanner} /> : null}
+                      </BannerCarousel>
+                    </div>
+                  ) : null}
                 </WalletStaggerChild>
                 <WalletStaggerChild animate={shouldStagger}>
                   {nudge ? nudge : psaMessage ? <InfoBox html={psaMessage} /> : null}
@@ -466,39 +440,67 @@ export default function Wallet() {
           </WalletStaggerContainer>
         </Padded>
       </Content>
-      {/* Modal selectors - only render when needed */}
-      {showAssetSelector ? (
-        <AssetSelector
-          selected={selectedFlowAsset}
-          onSelect={handleAssetSelected}
-          isOpen={showAssetSelector}
-          setIsOpen={setShowAssetSelector}
-        />
-      ) : null}
-      {showNetworkSelector ? (
-        assetSupportsWrap(
-          requireAssetConfig(selectedFlowAsset).symbol,
-          flowMode === 'send' ? 'unwrap' : 'wrap',
-        ) ? (
-          <AssetNetworkSelector
-            assetSymbol={requireAssetConfig(selectedFlowAsset).symbol}
-            mode={flowMode === 'send' ? 'send' : 'receive'}
-            selected={selectedNetwork as AssetNetworkChoice | undefined}
-            onSelect={handleAssetNetworkChoice}
-            isOpen={showNetworkSelector}
-            setIsOpen={setShowNetworkSelector}
-          />
-        ) : (
-          <NetworkSelector
-            assetSymbol={requireAssetConfig(selectedFlowAsset).symbol}
-            mode={flowMode === 'send' ? 'send' : 'receive'}
-            selected={selectedNetwork}
-            onSelect={handleNetworkSelected}
-            isOpen={showNetworkSelector}
-            setIsOpen={setShowNetworkSelector}
-          />
-        )
-      ) : null}
+      <FlowSheets
+        mode={flowMode}
+        assetSymbol={selectedFlowAsset}
+        selectedNetwork={selectedNetwork}
+        assetOpen={showAssetSelector}
+        networkOpen={showNetworkSelector}
+        onAssetClose={() => setShowAssetSelector(false)}
+        onNetworkClose={() => setShowNetworkSelector(false)}
+        onAsset={handleAssetSelected}
+        onNetwork={(choice) =>
+          assetSupportsWrap(requireAssetConfig(selectedFlowAsset).symbol, flowMode === 'send' ? 'unwrap' : 'wrap')
+            ? handleAssetNetworkChoice(choice as AssetNetworkChoice)
+            : handleNetworkSelected(choice as TransferMethod)
+        }
+      />
+    </>
+  )
+}
+
+interface FlowSheetsProps {
+  mode: 'send' | 'receive' | null
+  assetSymbol: AssetSymbol
+  selectedNetwork?: string
+  assetOpen: boolean
+  networkOpen: boolean
+  onAssetClose: () => void
+  onNetworkClose: () => void
+  onAsset: (symbol: AssetSymbol) => void
+  onNetwork: (choice: string) => void
+}
+
+/**
+ * The asset and network pickers behind the home Send / Receive buttons: the
+ * same sheets the send and receive screens use, so the list looks the same
+ * wherever it's opened.
+ */
+function FlowSheets(props: FlowSheetsProps) {
+  const { t } = useTranslation()
+  const symbol = requireAssetConfig(props.assetSymbol).symbol
+  const send = useSendNetworks(symbol)
+  const receive = useReceiveNetworks(symbol)
+  const isSend = props.mode === 'send'
+  return (
+    <>
+      <OptionSheet
+        isOpen={props.assetOpen}
+        onClose={props.onAssetClose}
+        onSelect={(id) => props.onAsset(id as AssetSymbol)}
+        options={receiveAssetOptions()}
+        selected={props.assetSymbol}
+        title={t('components.assetNet.selectAsset')}
+        searchable
+      />
+      <OptionSheet
+        isOpen={props.networkOpen}
+        onClose={props.onNetworkClose}
+        onSelect={props.onNetwork}
+        options={isSend ? send.options : receive.options}
+        selected={props.selectedNetwork}
+        title={isSend ? t('components.send.selectNetwork') : t('components.receive.selectNetwork')}
+      />
     </>
   )
 }

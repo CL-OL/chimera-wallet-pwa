@@ -8,20 +8,14 @@
 
 import { useContext, useEffect, useState } from 'react'
 import Content from '../../../components/Content'
-import FlexCol from '../../../components/FlexCol'
 import Header from '../../../components/Header'
 import Padded from '../../../components/Padded'
-import { TextSecondary } from '../../../components/Text'
 import Button from '../../../components/Button'
 import ButtonsOnBottom from '../../../components/ButtonsOnBottom'
 import ErrorMessage from '../../../components/Error'
-import Info from '../../../components/Info'
-import TermsInfo from '../../../components/TermsInfo'
-import AssetSelector from '../../../components/AssetSelector'
-import NetworkSelector from '../../../components/NetworkSelector'
-import AssetNetworkSelector, { type AssetNetworkChoice } from '../../../components/AssetNetworkSelector'
 import InlineAmountInput from '../../../components/InlineAmountInput'
 import BankTransferValidationMessages from '../../../components/BankTransferValidation'
+import AssetIcon from '../../../icons/AssetIcon'
 import {
   ASSETS,
   getAssetSymbolByAssetId,
@@ -31,15 +25,9 @@ import {
   requireAssetConfig,
   type AssetSymbol,
 } from '../../../lib/assets'
-import { assetSupportsWrap, requireAssetChainOption, type SourceChainId } from '../../../lib/sourceChains'
-import {
-  TRANSFER_METHOD,
-  TERMS_AND_CONDITIONS,
-  type TransferMethod,
-} from '../../../lib/transferMethods'
+import { TRANSFER_METHOD, TERMS_AND_CONDITIONS } from '../../../lib/transferMethods'
 import { prettyNumber } from '../../../lib/format'
 import TransactionsIcon from '../../../icons/Transactions'
-import { SepaDataView, SwiftDataView, TransferReferenceBox, BankCurrencySelector } from '../../../components/BankDetails'
 import { NavigationContext, Pages } from '../../../providers/navigation'
 import { FlowContext } from '../../../providers/flow'
 import { WalletContext } from '../../../providers/wallet'
@@ -49,24 +37,34 @@ import { getReceivingAddresses } from '../../../lib/asp'
 import { addOrderToHistory } from '../../../lib/bankOrderHistory'
 import { useBankTransferValidation } from '../../../hooks/useBankTransferValidation'
 import {
+  getBankTransferConfigSync,
   getSupportedReceiveCurrencies,
   preferredBankCurrency,
   type BankCurrency,
 } from '../../../lib/bankTransferConfig'
 import { getUserEmailForBankTransfer } from '../../../lib/kyc'
 import { ConfigContext } from '../../../providers/config'
-import rightIcon from '../../../../public/images/icons/ Right.png'
-import i18n from '../../../lib/i18n'
 import { useTranslation } from 'react-i18next'
+import {
+  ConfirmIcon,
+  CurrencyLogo,
+  NetworkLogo,
+  OptionSheet,
+  SendInfoBox,
+  SendSummary,
+  StepLabel,
+  CONFIRM_BUTTON_PROPS,
+  networkLogoFor,
+  useTermsLines,
+} from '../Send/ui'
+import { CopyField, SelectorField, receiveAssetOptions, useLeaveForReceiveNetwork, useReceiveNetworks } from './ui'
 
 export default function BankReceive() {
   const { navigate, goBack } = useContext(NavigationContext)
-  const { bankRecvInfo, setBankRecvInfo, recvInfo, setRecvInfo, setWrapRecvInfo, setCurrentBankOrderType } =
-    useContext(FlowContext)
+  const { bankRecvInfo, setBankRecvInfo, recvInfo, setRecvInfo, setCurrentBankOrderType } = useContext(FlowContext)
   const { svcWallet } = useContext(WalletContext)
   const { notifyResult } = useContext(TxResultContext)
   const { config } = useContext(ConfigContext)
-
 
   const { t } = useTranslation()
 
@@ -77,7 +75,13 @@ export default function BankReceive() {
     const fromFlow = recvInfo.assetId ? getAssetSymbolByAssetId(recvInfo.assetId) : undefined
     return fromFlow && depositAssets.some((asset) => asset.symbol === fromFlow) ? fromFlow : 'BTC'
   })
-  const selectedMethod: TransferMethod = recvInfo.method ?? TRANSFER_METHOD.bank
+  const [assetSheetOpen, setAssetSheetOpen] = useState(false)
+  const [networkSheetOpen, setNetworkSheetOpen] = useState(false)
+  const [currencySheetOpen, setCurrencySheetOpen] = useState(false)
+  const assetSymbol = requireAssetConfig(selectedAsset).symbol
+  const { options: networkOptions, labelFor: networkLabelFor } = useReceiveNetworks(assetSymbol)
+  const leaveForNetwork = useLeaveForReceiveNetwork()
+  const termsLines = useTermsLines(TERMS_AND_CONDITIONS.receive.bank)
 
   // Form state
   // Start in the wallet's display currency when it can be deposited; a
@@ -112,7 +116,7 @@ export default function BankReceive() {
           const addresses = await getReceivingAddresses(svcWallet)
           setArkAddress(addresses.offchainAddr)
         } catch (err) {
-          console.error('Failed to load Ark address:', err)
+          console.error('Failed to load Arkade address:', err)
         }
       }
     }
@@ -124,25 +128,6 @@ export default function BankReceive() {
   const handleAssetSelect = (symbol: AssetSymbol) => {
     setSelectedAsset(symbol)
     setRecvInfo((prev) => ({ ...prev, assetId: symbol === ASSETS.BTC.symbol ? undefined : getWrappedAssetId(symbol) }))
-  }
-
-  const handleNetworkChoice = (choice: AssetNetworkChoice | TransferMethod) => {
-    if (choice === TRANSFER_METHOD.bank) return
-    const symbol = requireAssetConfig(selectedAsset).symbol
-    if (choice === TRANSFER_METHOD.ark || !assetSupportsWrap(symbol, 'wrap')) {
-      setRecvInfo((prev) => ({ ...prev, method: choice as TransferMethod }))
-      navigate(Pages.ReceiveAmount)
-      return
-    }
-    // Native source chain -> Arkade Wrap flow, as from ReceiveAmount
-    const option = requireAssetChainOption(symbol, choice as SourceChainId, 'wrap')
-    setWrapRecvInfo({
-      assetSymbol: symbol,
-      chainId: choice as SourceChainId,
-      ticker: option.ticker,
-      receiver: recvInfo.offchainAddr ?? arkAddress,
-    })
-    navigate(Pages.WrapReceive)
   }
 
   const handleCreateDeposit = async () => {
@@ -211,54 +196,26 @@ export default function BankReceive() {
     }
   }
 
-  // Show order details if we have one
-  if (order && bankDetails) {
-    const DataView = bankDetails.payment_type === 'swift' ? SwiftDataView : SepaDataView
-    const orderAsset = order.asset || selectedAsset
-    const creditedAsset = orderAsset.toUpperCase() === ASSETS.BTC.symbol ? ASSETS.BTC.name : getDisplayTicker(orderAsset)
+  const bankConfig = getBankTransferConfigSync()
+  const currencies = getSupportedReceiveCurrencies()
+  const summary = `${t('common.general.send')} ${prettyNumber(numAmount, 2)} ${currency}`
 
-    return (
-      <>
-        <Header
-          text={t('common.notifications.receive.bank.bankDeposit')}
-          back={goBack}
-          auxIcon={<TransactionsIcon />}
-          auxFunc={handleOrderHistory}
-          auxAriaLabel= {t('common.notifications.receive.bank.orderHistory')}
-        />
-        <Content>
-          <Padded>
-            <FlexCol gap='1.5rem'>
-              <Info color='blue' title={t('common.notifications.receive.bank.sendTransfer')}>
-                <TextSecondary>
-                  {t('common.notifications.receive.bank.transferDetails', {amount: prettyNumber(numAmount, 2), currency, asset: creditedAsset })}
-                </TextSecondary>
-              </Info>
-
-              {/* Transfer Reference - Most Important */}
-              <TransferReferenceBox reference={bankDetails.transfer_code} />
-
-              {/* Bank Details */}
-              <FlexCol gap='0.5rem'>
-                <DataView
-                  iban={bankDetails.iban}
-                  bic={bankDetails.bic}
-                  beneficiary={bankDetails.beneficiary}
-                  bankName={bankDetails.bank_name}
-                />
-              </FlexCol>
-            </FlexCol>
-          </Padded>
-        </Content>
-        <ButtonsOnBottom>
-          <Button label= {t('common.notifications.receive.bank.madeTransfer')} onClick={handleComplete} />
-          <Button label={t('common.notifications.receive.bank.orderStatus')} onClick={handleViewStatus} secondary />
-        </ButtonsOnBottom>
-      </>
-    )
+  const handleNetworkSelect = (choice: string) => {
+    if (choice === TRANSFER_METHOD.bank) return
+    leaveForNetwork(choice as Parameters<typeof leaveForNetwork>[0], assetSymbol, arkAddress)
   }
 
-  // Show form if no order yet
+  // Step 2 shows the order, so what it was created with can't change anymore
+  const locked = Boolean(order && bankDetails)
+  const circuit = bankDetails?.payment_type === 'swift' ? 'swift' : 'sepa'
+  const currencyLabel = locked
+    ? `${bankConfig.currencyLabels[currency]} · ${bankConfig.circuitLabels[circuit]}`
+    : bankConfig.currencyLabels[currency]
+  const canContinue = validation.canProceed && !loading
+  // What the deposit credits, named in the transfer instructions
+  const orderAsset = order?.asset || selectedAsset
+  const creditedAsset = orderAsset.toUpperCase() === ASSETS.BTC.symbol ? ASSETS.BTC.name : getDisplayTicker(orderAsset)
+
   return (
     <>
       <Header
@@ -270,75 +227,128 @@ export default function BankReceive() {
       />
       <Content>
         <Padded>
-          <FlexCol gap='1.5rem'>
+          <div className='v2-stack'>
             <ErrorMessage error={Boolean(error)} text={error} />
 
-            {/* Amount Input */}
-            <InlineAmountInput value={amount} onChange={setAmount} asset={selectedAsset} bankCurrency={currency} />
-
-            <div style={{ display: 'flex', justifyContent: 'center' , width: '100%'}}>
-              <div style={{ width: '200px' }}>
-                <AssetSelector label = '' assets={depositAssets} selected={selectedAsset} onSelect={handleAssetSelect} showValue
-                style = {{
-                         justifyContent: 'center',
-                         width: '235px',
-                         height: '36px',
-                         borderRadius : '2.5rem',
-                         fontSize: '14px',
-                         fontWeight: '600',
-                }} />
-            </div>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', width: '100', gap:'1rem'}}>
-
-            {assetSupportsWrap(requireAssetConfig(selectedAsset).symbol, 'wrap') ? (
-              <AssetNetworkSelector
-                assetSymbol={requireAssetConfig(selectedAsset).symbol}
-                mode='receive'
-                label=''
-                selected={TRANSFER_METHOD.bank}
-                onSelect={handleNetworkChoice}
-                style={{ borderRadius: '2.5rem' }}
-              />
-            ) : (
-            <NetworkSelector
-              assetSymbol={selectedAsset}
-              mode='receive'
-              label=''
-              selected={selectedMethod}
-              onSelect={handleNetworkChoice}
-              style = {{
-                borderRadius : '2.5rem',
-              }}
+            <InlineAmountInput
+              value={amount}
+              onChange={setAmount}
+              asset={selectedAsset}
+              bankCurrency={currency}
+              disabled={locked}
+              variant='v2'
             />
-            )}
 
-            {/* Currency Selection */}
-            <FlexCol gap='0.5rem'>
-              <BankCurrencySelector selectedCurrency={currency} onSelect={setCurrency} currencies={getSupportedReceiveCurrencies()} />
-            </FlexCol>
+            <div className='v2-stack v2-stack--form'>
+              <SelectorField
+                caption={t('common.general.receive')}
+                label={requireAssetConfig(selectedAsset).name}
+                icon={<AssetIcon symbol={selectedAsset} size={40} />}
+                onClick={locked ? undefined : () => setAssetSheetOpen(true)}
+              />
+              <SelectorField
+                caption={t('common.general.network')}
+                label={networkLabelFor(TRANSFER_METHOD.bank)}
+                icon={<NetworkLogo logo={networkLogoFor(TRANSFER_METHOD.bank)} />}
+                onClick={locked ? undefined : () => setNetworkSheetOpen(true)}
+              />
 
-            <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' , width: '100', marginTop: '1rem'}}>
-            {/* Bank Transfer Terms & Conditions */}
-            <TermsInfo items={TERMS_AND_CONDITIONS.receive.bank} />
+              <StepLabel text={t('components.send.step', { current: locked ? 2 : 1, total: 2 })} />
+
+              <SelectorField
+                mutedChevron
+                label={currencyLabel}
+                icon={<CurrencyLogo currency={currency} />}
+                onClick={!locked && currencies.length > 1 ? () => setCurrencySheetOpen(true) : undefined}
+              />
+              <SendSummary text={summary} />
+
+              {order && bankDetails ? (
+                <>
+                  <CopyField label={t('components.bankDet.iban')} value={bankDetails.iban ?? ''} copyable />
+                  <CopyField label={t('components.bankDet.bicSwift')} value={bankDetails.bic ?? ''} copyable />
+                  <CopyField label={t('components.bankDet.benef')} value={bankDetails.beneficiary ?? ''} />
+                  <CopyField label={t('components.bankDet.name')} value={bankDetails.bank_name ?? ''} />
+                  <CopyField
+                    label={t('components.bankDet.refCodeLabel')}
+                    value={bankDetails.transfer_code}
+                    badge={t('components.bankDet.req')}
+                    copyable
+                  />
+                  <SendInfoBox
+                    lines={[
+                      { icon: 'info', text: t('components.bankDet.mustIncl') },
+                      {
+                        icon: 'info',
+                        text: t('common.notifications.receive.bank.transferDetails', {
+                          amount: prettyNumber(numAmount, 2),
+                          currency,
+                          asset: creditedAsset,
+                        }),
+                      },
+                    ]}
+                  />
+                </>
+              ) : (
+                <>
+                  <SendInfoBox lines={termsLines} />
+                  <BankTransferValidationMessages validation={validation} />
+                </>
+              )}
             </div>
-            </div>
-
-            {/* Validation and KYC messages */}
-            <BankTransferValidationMessages validation={validation} />
-          </FlexCol>
+          </div>
         </Padded>
       </Content>
       <ButtonsOnBottom>
-        <Button
-          label={loading ? t('common.notifications.bank.creatingOrder') : t('common.general.continue')}
-          onClick={handleCreateDeposit}
-          icon = {<img src = {rightIcon} alt = 'rightArrow' style = {{width: '16px', height: '16px', filter: 'brightness(0) invert(0.7)', marginLeft: '0.5rem'}} />}
-          disabled={!validation.canProceed || loading}
-          loading={loading}
-          style = {{ margin: '4px 0', fontFamily: 'Titillium Web', fontStyle:'semibold', fontWeight : 600, width: '100%', height: '48px', borderRadius: '16px',}}
-        />
+        {order && bankDetails ? (
+          <>
+            <Button
+              label={t('common.notifications.receive.bank.madeTransfer')}
+              onClick={handleComplete}
+              icon={<ConfirmIcon disabled={false} name='chevron-right' />}
+              {...CONFIRM_BUTTON_PROPS}
+            />
+            <Button label={t('common.notifications.receive.bank.orderStatus')} onClick={handleViewStatus} secondary />
+          </>
+        ) : (
+          <Button
+            label={loading ? t('common.notifications.bank.creatingOrder') : t('common.general.continue')}
+            onClick={handleCreateDeposit}
+            icon={<ConfirmIcon disabled={!canContinue} name='chevron-right' />}
+            disabled={!canContinue}
+            loading={loading}
+            {...CONFIRM_BUTTON_PROPS}
+          />
+        )}
       </ButtonsOnBottom>
+      <OptionSheet
+        isOpen={assetSheetOpen}
+        onClose={() => setAssetSheetOpen(false)}
+        onSelect={(id) => handleAssetSelect(id as AssetSymbol)}
+        options={receiveAssetOptions(depositAssets)}
+        selected={selectedAsset}
+        title={t('components.assetNet.selectAsset')}
+      />
+      <OptionSheet
+        isOpen={networkSheetOpen}
+        onClose={() => setNetworkSheetOpen(false)}
+        onSelect={handleNetworkSelect}
+        options={networkOptions}
+        selected={TRANSFER_METHOD.bank}
+        title={t('components.receive.selectNetwork')}
+      />
+      <OptionSheet
+        isOpen={currencySheetOpen}
+        onClose={() => setCurrencySheetOpen(false)}
+        onSelect={(id) => setCurrency(id as BankCurrency)}
+        options={currencies.map((cur) => ({
+          id: cur,
+          label: bankConfig.currencyLabels[cur],
+          icon: <CurrencyLogo currency={cur} />,
+        }))}
+        selected={currency}
+        title={t('components.bankDet.selCurr')}
+      />
     </>
   )
 }

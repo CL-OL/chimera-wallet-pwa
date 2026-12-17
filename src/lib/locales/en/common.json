@@ -117,6 +117,7 @@
         }
     },
     "general": {
+        "close": "Close",
         "unavailableApp": "This app is not yet available.",
         "checkBack": "Please check back later.",
         "thirdParty": "Third Party Apps",

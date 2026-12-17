@@ -32,6 +32,7 @@ interface ButtonProps extends VariantProps<typeof buttonVariants> {
   disabled?: boolean
   fancy?: boolean
   icon?: ReactElement
+  iconOpacity?: number
   label?: string
   loading?: boolean
   main?: boolean
@@ -53,6 +54,7 @@ export default function Button({
   disabled,
   fancy,
   icon,
+  iconOpacity,
   label,
   loading,
   main,
@@ -109,7 +111,7 @@ export default function Button({
           <div className='spinner' />
         </ButtonCentered>
       ) : icon ? (
-        <ButtonWithIcon icon={icon} label={label} />
+        <ButtonWithIcon icon={icon} label={label} iconOpacity={iconOpacity} />
       ) : (
         <ButtonCentered>
           <Label label={label} />
@@ -127,11 +129,11 @@ function ButtonCentered({ children }: { children: React.ReactNode }) {
   )
 }
 
-function ButtonWithIcon({ icon, label }: { icon: ReactElement; label?: string }) {
+function ButtonWithIcon({ icon, label, iconOpacity = 0.5 }: { icon: ReactElement; label?: string; iconOpacity?: number }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '0.5rem', padding: '0 1rem' }}>
       <Label label={label} />
-      <span style={{ opacity: 0.5, display: 'flex', alignItems: 'center' }}>{icon}</span>
+      <span style={{ opacity: iconOpacity, display: 'flex', alignItems: 'center' }}>{icon}</span>
     </div>
   )
 }

@@ -46,12 +46,18 @@ import AppReferral from '../screens/Apps/Referral/Index'
 import AppGiftCards from '../screens/Apps/GiftCards/Index'
 import AppGiftCardPurchase from '../screens/Apps/GiftCards/Purchase'
 import AppGiftCardRedeem from '../screens/Apps/GiftCards/Redeem'
+import AppEsims from '../screens/Apps/Esims/Index'
 import AppCardReservation from '../screens/Apps/CardReservation/Index'
+import AppWirexCard from '../screens/Apps/WirexCard/Index'
+import AppWirexMoveAssets from '../screens/Apps/WirexCard/MoveAssets'
+import AppWirexTopUp from '../screens/Apps/WirexCard/TopUp'
+import { isWirexEnabled } from './wirex'
 import AppSwap from '../screens/Apps/Swap/Index'
 import AppSwapOrderDetails from '../screens/Apps/Swap/OrderDetails'
 import AppAddressBook from '../screens/Apps/AddressBook/Index'
 import AppAddressBookForm from '../screens/Apps/AddressBook/Form'
 import AppAddressBookContact from '../screens/Apps/AddressBook/ContactDetail'
+import AppAddressBookBankAccount from '../screens/Apps/AddressBook/BankAccount'
 import AppPos, { AppPosPayout } from '../screens/Apps/Pos/Index'
 import AppPosPayment from '../screens/Apps/Pos/Payment'
 import AppPosStatus from '../screens/Apps/Pos/Status'
@@ -78,12 +84,16 @@ export enum Pages {
   AppGiftCards,
   AppGiftCardPurchase,
   AppGiftCardRedeem,
+  AppEsims,
   AppCardReservation,
+  AppWirexMoveAssets,
+  AppWirexTopUp,
   AppSwap,
   AppSwapOrderDetails,
   AppAddressBook,
   AppAddressBookForm,
   AppAddressBookContact,
+  AppAddressBookBankAccount,
   AppPos,
   AppPosPayout,
   AppPosPayment,
@@ -151,12 +161,16 @@ const pageTab: Record<Pages, Tabs> = {
   [Pages.AppGiftCards]: Tabs.Apps,
   [Pages.AppGiftCardPurchase]: Tabs.Apps,
   [Pages.AppGiftCardRedeem]: Tabs.Apps,
+  [Pages.AppEsims]: Tabs.Apps,
   [Pages.AppCardReservation]: Tabs.Card,
+  [Pages.AppWirexMoveAssets]: Tabs.Card,
+  [Pages.AppWirexTopUp]: Tabs.Card,
   [Pages.AppSwap]: Tabs.Trade,
   [Pages.AppSwapOrderDetails]: Tabs.Trade,
   [Pages.AppAddressBook]: Tabs.Apps,
   [Pages.AppAddressBookForm]: Tabs.Apps,
   [Pages.AppAddressBookContact]: Tabs.Apps,
+  [Pages.AppAddressBookBankAccount]: Tabs.Apps,
   [Pages.AppPos]: Tabs.Apps,
   [Pages.AppPosPayout]: Tabs.Apps,
   [Pages.AppPosPayment]: Tabs.Apps,
@@ -245,12 +259,19 @@ export const pageComponent = (page: Pages, navigationData?: Record<string, unkno
       return <AppReferral />
     case Pages.AppGiftCards:
       return <AppGiftCards />
+    case Pages.AppEsims:
+      return <AppEsims />
     case Pages.AppGiftCardPurchase:
       return <AppGiftCardPurchase />
     case Pages.AppGiftCardRedeem:
       return <AppGiftCardRedeem />
     case Pages.AppCardReservation:
-      return <AppCardReservation />
+      // Wirex card UI replaces the card reservation app when enabled.
+      return isWirexEnabled() ? <AppWirexCard /> : <AppCardReservation />
+    case Pages.AppWirexMoveAssets:
+      return <AppWirexMoveAssets />
+    case Pages.AppWirexTopUp:
+      return <AppWirexTopUp />
     case Pages.AppSwap:
       return <AppSwap />
     case Pages.AppSwapOrderDetails:
@@ -261,6 +282,8 @@ export const pageComponent = (page: Pages, navigationData?: Record<string, unkno
       return <AppAddressBookForm />
     case Pages.AppAddressBookContact:
       return <AppAddressBookContact />
+    case Pages.AppAddressBookBankAccount:
+      return <AppAddressBookBankAccount />
     case Pages.AppPos:
       return <AppPos />
     case Pages.AppPosPayout:

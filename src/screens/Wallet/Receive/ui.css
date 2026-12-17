@@ -1,0 +1,139 @@
+/*
+ * Receive-only pieces of the redesigned kit (Figma "Chimera_APP-v2 /
+ * Receive"). The shared tokens and classes (.v2-field, .v2-caption, …) are in
+ * Send/ui.css.
+ */
+
+/* Selector value on one line, cut with an ellipsis */
+.v2-selector__value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A caption on its own line rather than stacked over a 16px value */
+.v2-caption--tight {
+  line-height: normal;
+}
+
+/* A field that grows with a wrapped value (bank details) */
+.v2-field--auto {
+  height: auto;
+  min-height: 64px;
+}
+
+.v2-copy-field {
+  position: relative;
+}
+
+.v2-copy-field__value {
+  word-break: break-all;
+}
+
+/* Figma "Tag / Required": a 75x24 grey pill in the field's top-right, left of the copy icon */
+.v2-copy-field__badge {
+  align-items: center;
+  background: var(--v2-placeholder);
+  border-radius: 16px;
+  box-sizing: border-box;
+  color: white;
+  display: flex;
+  font-family: var(--v2-font);
+  font-size: 8px;
+  font-weight: 600;
+  height: 24px;
+  justify-content: center;
+  letter-spacing: 1px;
+  line-height: normal;
+  padding: 0 8px;
+  position: absolute;
+  right: 44px;
+  text-transform: uppercase;
+  top: 4px;
+  white-space: nowrap;
+  width: 75px;
+}
+
+/* ─── Cards ────────────────────────────────────────────────────────────── */
+
+.v2-card {
+  background: var(--v2-card);
+  border-radius: 16px;
+  box-sizing: border-box;
+  overflow: hidden;
+  width: 100%;
+}
+
+/* "Button / Copy", "Button / Share", "Button / Paste": the translucent pill */
+.v2-card-button {
+  align-items: center;
+  background: rgba(255, 255, 255, 0.08);
+  border: none;
+  border-radius: 12px;
+  color: white;
+  cursor: pointer;
+  display: flex;
+  font-family: var(--v2-font);
+  font-size: 13px;
+  font-weight: 600;
+  gap: 6px;
+  justify-content: center;
+  min-width: 0;
+  padding: 8px 12px;
+  white-space: nowrap;
+}
+
+.v2-card-button--grow {
+  flex: 1;
+}
+
+.v2-card-button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+/* ─── Deposit address ──────────────────────────────────────────────────── */
+
+.v2-deposit {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+}
+
+.v2-deposit__title {
+  margin: 0;
+  text-align: center;
+}
+
+.v2-qr-frame {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  box-sizing: border-box;
+  padding: 12px;
+}
+
+.v2-qr {
+  height: 184px;
+  width: 184px;
+}
+
+.v2-deposit__headline {
+  color: white;
+  font-family: var(--v2-font);
+  font-size: 22px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.v2-deposit__full {
+  color: var(--v2-info);
+  font-family: var(--v2-font);
+  font-size: 11px;
+  margin: 0;
+  max-width: 300px;
+  text-align: center;
+  word-break: break-all;
+}

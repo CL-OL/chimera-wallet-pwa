@@ -44,8 +44,8 @@
         "arkade": {
             "address": "Selected method requires an Arkade address",
             "type": "Selected method requires a different address type",
-            "server": "Ark server unreachable",
-            "lnurl": "LNURL does not support Ark payments",
+            "server": "Arkade server unreachable",
+            "lnurl": "LNURL does not support Arkade payments",
             "addressReceiveLnurl": "Invalid Arkade address received from LNURL" ,
             "assets": "Assets can only be sent to Arkade addresses",
             "serverKeyMiss": "This Arkade address is on a different network. Ask the recipient for an address that matches your wallet's network."  

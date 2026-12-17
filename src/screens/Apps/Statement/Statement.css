@@ -1,0 +1,200 @@
+/* Statements app (Figma "APPS / Statements"). Colours without a token mirror
+   APP_COLORS in ../shared.tsx: muted #9b9ca6, warning #f89b2b. */
+
+.statement-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ─── Info lines ─────────────────────────────────────────────────────────── */
+
+.statement-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.statement-info-text {
+  font-size: 12px;
+  color: #9b9ca6;
+}
+
+.statement-info-text--warning {
+  color: #f89b2b;
+}
+
+.statement-info-text--error {
+  color: var(--red);
+}
+
+/* ─── ASSETS row ─────────────────────────────────────────────────────────── */
+
+.statement-assets-logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--blue-medium);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ─── Sheets ─────────────────────────────────────────────────────────────── */
+
+.statement-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Select assets */
+
+.statement-asset-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 45vh;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.statement-asset-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 64px;
+  padding: 0 16px 0 12px;
+  border: none;
+  border-radius: 20px;
+  background: var(--select-container-bg);
+  color: var(--white);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.statement-asset-ticker {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+
+.statement-checkbox {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  border: 2px solid #9b9ca6;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.statement-asset-row[aria-checked='true'] .statement-checkbox {
+  border: none;
+  background: var(--blue-primary);
+}
+
+/* Select date ("Date Picker / iOS / Inline / Dark"). Figma fixes the cells at
+   46×44 on a 358px sheet; they flex so narrower phones still fit seven. */
+
+.statement-calendar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: 13px;
+  background: #1c1c1e;
+  font-family: -apple-system, 'SF Pro', 'SF Pro Text', system-ui, sans-serif;
+}
+
+.statement-calendar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.statement-calendar-month {
+  font-size: 17px;
+  font-weight: 590;
+  color: var(--white);
+}
+
+.statement-calendar-arrows {
+  display: flex;
+  gap: 28px;
+}
+
+.statement-calendar-arrow {
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: 26px;
+  font-weight: 510;
+  line-height: 1;
+  color: #0a84ff;
+  cursor: pointer;
+}
+
+.statement-calendar-row {
+  display: flex;
+  width: 100%;
+}
+
+.statement-calendar-cell {
+  flex: 1 1 46px;
+  max-width: 46px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.statement-calendar-weekday {
+  height: 18px;
+  align-items: flex-start;
+  font-size: 13px;
+  font-weight: 590;
+  color: rgba(142, 142, 147, 0.6);
+}
+
+.statement-calendar-day {
+  position: relative;
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: 20px;
+  font-weight: 400;
+  color: var(--white);
+  cursor: pointer;
+}
+
+.statement-calendar-day[aria-pressed='true'] {
+  font-weight: 590;
+}
+
+.statement-calendar-arrow:disabled,
+.statement-calendar-day:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.statement-calendar-selection {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.statement-calendar-day-number {
+  position: relative;
+}

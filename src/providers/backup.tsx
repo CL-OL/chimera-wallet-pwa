@@ -1,172 +1,105 @@
 import { Config } from '../lib/types'
 import { ConfigContext } from './config'
 import { consoleError } from '@/lib/logs'
-import { BackupEvent, NostrStorage } from '@/lib/nostr'
-import { readSolverCardsFromStorage, saveSolverCardsToStorage } from '@/lib/storage'
-import { LocalCardInput } from '@arkade-os/solver-discovery'
+import { BackupProvider as NostrBackup } from '@/lib/backup'
+import { getAddressBook, getDeletedAddressIds, onAddressBookChange } from '@/lib/addressBook'
+import { readSolverCardsFromStorage } from '@/lib/storage'
+import { getStoredEsims, onEsimsChange } from '@/lib/esims'
 import { ReactNode, createContext, useContext, useEffect, useRef } from 'react'
 
 /**
- * What this wallet backs up to Nostr. Events written by older versions also
- * carry Boltz swap arrays; those keys are simply not read any more — the
- * loader ignores unknown fields, so an old backup still restores its config
- * and solver cards rather than failing.
+ * Keeps the Nostr backup current for data that changes outside the settings
+ * screens. The backup itself (format, merging, restore) lives in lib/backup.ts;
+ * this only decides when to write. Every write is skipped while backups are
+ * off or before the wallet has a pubkey.
+ *
+ * While backups are on, it also moves the wallet's backups off the legacy
+ * relays onto Chimera's, silently (BackupProvider.migrateLegacyBackups), and
+ * keeps retrying any relay it couldn't reach.
  */
-type NostrStorageData = {
-  config?: Config
-  solverCards?: LocalCardInput[]
-}
-
 type BackupContextProps = {
-  backupAndUpdateConfig: (config: Config) => void
-  backupConfig: (config: Config, force?: boolean) => Promise<void>
-  backupSolverCards: (solverCards: LocalCardInput[], configOverride?: Config) => Promise<void>
+  /** Back up everything at once, e.g. when backups are switched on. */
   fullBackup: (config: Config) => Promise<void>
-  initialiseNostrBackup: (secKey: Uint8Array) => void
-  restore: (secKey: Uint8Array) => Promise<void>
+  /** Back up every network's solver cards as stored on this device. */
+  backupSolverCards: () => Promise<void>
 }
 
 export const BackupContext = createContext<BackupContextProps>({
-  backupConfig: async () => {},
-  backupAndUpdateConfig: () => {},
-  backupSolverCards: async () => {},
-  initialiseNostrBackup: () => {},
   fullBackup: async () => {},
-  restore: async () => {},
+  backupSolverCards: async () => {},
 })
 
+const MIGRATION_RETRY_MS = 10 * 60_000
+
+const backupFor = (config: Config): NostrBackup | null =>
+  config.nostrBackup && config.pubkey ? new NostrBackup({ pubkey: config.pubkey }) : null
+
 export const BackupProvider = ({ children }: { children: ReactNode }) => {
-  const { config, updateConfig } = useContext(ConfigContext)
+  const { config } = useContext(ConfigContext)
 
-  const nostrStorage = useRef<NostrStorage | null>(null)
-
-  // restore() awaits the network for up to 10s, so a closed-over config can still
-  // be the pre-hydration default by the time it resolves (see wallet.tsx)
+  // The address book listener outlives renders, so it reads config from a ref
   const configRef = useRef(config)
   useEffect(() => {
     configRef.current = config
   }, [config])
 
-  const initialiseNostrBackup = (seckey: Uint8Array) => {
-    try {
-      nostrStorage.current = new NostrStorage({ seckey })
-    } catch (err) {
-      consoleError(err, 'Failed to initialize NostrStorage:')
-    }
-  }
-
-  /**
-   * backup config to Nostr
-   * @param config Config to backup
-   */
-  const backupConfig = async (config: Config, force = false) => {
-    if (!config.nostrBackup && !force) return
-    const data: NostrStorageData = { config }
-    await nostrStorage.current?.save(JSON.stringify(data))
-  }
-
-  /**
-   * backup and update config
-   * @param config Config to backup and update
-   */
-  const backupAndUpdateConfig = (config: Config) => {
-    backupConfig(config).catch((err) => consoleError(err, 'backupAndUpdateConfig:'))
-    updateConfig(config)
-  }
-
-  /**
-   * backup solver cards to Nostr
-   * @param solverCards LocalCardInput[] to backup
-   */
-  const backupSolverCards = async (solverCards: LocalCardInput[], configOverride?: Config) => {
-    const effectiveConfig = configOverride ?? config
-    if (!effectiveConfig.nostrBackup) return
-    const data: NostrStorageData = { solverCards }
-    await nostrStorage.current?.save(JSON.stringify(data))
-  }
-
-  /**
-   * does a full backup of config and solver cards to Nostr
-   * @param config
-   */
-  const fullBackup = async (config: Config) => {
-    const solverCards = readSolverCardsFromStorage()
-    if (!solverCards.length) return backupConfig(config)
-    await backupConfig(config)
-    await backupSolverCards(solverCards, config)
-  }
-
-  /**
-   * Restore data from Nostr
-   * @param seckey secKey to restore data from Nostr
-   */
-  const restore = async (seckey: Uint8Array) => {
-    const provider = new NostrStorage({ seckey })
-
-    const data = (await loadData(provider)) as NostrStorageData
-
-    // we enforce delegates on restore, and the server stays the locally configured one
-    if (data?.config) updateConfig({ ...data.config, aspUrl: configRef.current.aspUrl, delegate: true })
-
-    if (data?.solverCards) saveSolverCardsToStorage(data.solverCards)
-  }
-
-  /**
-   * Initially data was saved in a unique event, until we reached the size limit.
-   * Now we can have multiple events, so we need to load and merge them.
-   * Events are sorted to have a deterministic order.
-   * The map in swaps is used to avoid duplicates and use the latest data.
-   * @returns Data stored on Nostr
-   */
-  const loadData = async (provider?: NostrStorage): Promise<NostrStorageData> => {
-    const nostrProvider = provider ?? nostrStorage.current
-
-    if (!nostrProvider) return { config: undefined, solverCards: [] }
-
-    const loaded = {
-      config: null as Config | null,
-      solverCards: [] as LocalCardInput[],
-    }
-
-    const events = await nostrProvider.load()
-
-    // An event ranks by the earlier of its own timestamp and its arrival, so its
-    // position never depends on a clock we don't control. Ids break ties.
-    const sortKey = (e: BackupEvent) => Math.min(e.created_at, e.receivedAt)
-    const sorted = events.sort((a, b) => sortKey(a) - sortKey(b) || a.id.localeCompare(b.id))
-
-    for (const event of sorted) {
-      if (!event.content) continue
-
-      let data: NostrStorageData | null = null
-      try {
-        data = JSON.parse(event.content) as NostrStorageData
-      } catch (err) {
-        consoleError(err, 'Failed to parse Nostr backup event')
-        continue
-      }
-      if (!data) continue
-
-      if (data.config) loaded.config = data.config
-
-      if (data.solverCards) loaded.solverCards = data.solverCards
-    }
-
-    return { config: loaded.config ?? undefined, solverCards: loaded.solverCards }
-  }
-
-  return (
-    <BackupContext.Provider
-      value={{
-        backupConfig,
-        backupSolverCards,
-        backupAndUpdateConfig,
-        initialiseNostrBackup,
-        fullBackup,
-        restore,
-      }}
-    >
-      {children}
-    </BackupContext.Provider>
+  useEffect(
+    () =>
+      onAddressBookChange((entries) => {
+        backupFor(configRef.current)
+          ?.backupAddressBook(entries, getDeletedAddressIds())
+          .catch((err) => consoleError(err, 'Failed to back up address book'))
+      }),
+    [],
   )
+
+  // Once per wallet and legacy relay; finished relays are remembered
+  useEffect(() => {
+    if (!config.nostrBackup || !config.pubkey) return
+    const backup = new NostrBackup({ pubkey: config.pubkey })
+    let stopped = false
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const run = async () => {
+      try {
+        const { pending } = await backup.migrateLegacyBackups()
+        if (pending.length && !stopped) timer = setTimeout(run, MIGRATION_RETRY_MS)
+      } catch (err) {
+        consoleError(err, 'Moving backups to the Chimera relay failed')
+        if (!stopped) timer = setTimeout(run, MIGRATION_RETRY_MS)
+      }
+    }
+    void run()
+    return () => {
+      stopped = true
+      clearTimeout(timer)
+    }
+  }, [config.nostrBackup, config.pubkey])
+
+  useEffect(
+    () =>
+      onEsimsChange((esims) => {
+        backupFor(configRef.current)
+          ?.backupEsims(esims)
+          .catch((err) => consoleError(err, 'Failed to back up eSIMs'))
+      }),
+    [],
+  )
+
+  const fullBackup = async (config: Config) => {
+    // Called while switching backups on, so don't wait for the config flag
+    if (!config.pubkey) return
+    await new NostrBackup({ pubkey: config.pubkey }).fullBackup({
+      config,
+      addressBook: getAddressBook(),
+      addressBookDeleted: getDeletedAddressIds(),
+      solverCards: readSolverCardsFromStorage(),
+      esims: getStoredEsims(),
+    })
+  }
+
+  const backupSolverCards = async () => {
+    await backupFor(configRef.current)?.backupSolverCards(readSolverCardsFromStorage())
+  }
+
+  return <BackupContext.Provider value={{ fullBackup, backupSolverCards }}>{children}</BackupContext.Provider>
 }
