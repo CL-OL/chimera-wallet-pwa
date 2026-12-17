@@ -220,13 +220,19 @@ export class NostrStorage {
         const events = await withTimeout(
           new Promise<Event[]>((resolve, reject) => {
             const found: Event[] = []
+            // Closing the request ourselves also calls onclose ("closed by
+            // caller"), so it only counts as a failure before EOSE.
+            let done = false
             const sub = relay.subscribe([until === undefined ? filter : { ...filter, until }], {
               onevent: (event) => found.push(event),
               oneose: () => {
-                sub.close()
+                done = true
                 resolve(found)
+                sub.close()
               },
-              onclose: (reason) => reject(new Error(`${fromRelay} closed the request: ${reason}`)),
+              onclose: (reason) => {
+                if (!done) reject(new Error(`${fromRelay} closed the request: ${reason}`))
+              },
             })
           }),
           PAGE_TIMEOUT_MS,

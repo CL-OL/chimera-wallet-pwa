@@ -186,9 +186,13 @@ describe('copying backups off a legacy relay', () => {
       generateSecretKey(),
     )
 
-  // A relay that answers in pages of `pageSize`, newest first, honouring `until`
+  // A relay that answers in pages of `pageSize`, newest first, honouring `until`.
+  // Like nostr-tools, closing a request calls its onclose ("closed by caller").
   const fakeRelay = (events: Event[], pageSize: number) => ({
-    subscribe: (filters: { until?: number }[], handlers: { onevent: (e: Event) => void; oneose: () => void }) => {
+    subscribe: (
+      filters: { until?: number }[],
+      handlers: { onevent: (e: Event) => void; oneose: () => void; onclose?: (reason: string) => void },
+    ) => {
       const until = filters[0].until ?? Infinity
       setTimeout(() => {
         ;[...events]
@@ -198,7 +202,7 @@ describe('copying backups off a legacy relay', () => {
           .forEach(handlers.onevent)
         handlers.oneose()
       })
-      return { close: () => {} }
+      return { close: () => handlers.onclose?.('closed by caller') }
     },
     close: vi.fn(),
   })
