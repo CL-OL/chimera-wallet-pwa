@@ -55,7 +55,9 @@
       "bicSwift": "BIC/SWIFTコード、口座名義人名、口座番号を入力してください",
       "accountRouting": "口座番号とルーティング番号を入力してください",
       "invalidTransfer": "無効な送金方法です",
-      "insufficientBalance": "残高不足です。約 {{required}} BTC が必要ですが、現在の残高は {{balance}} BTC です",
+      "insufficientBalance": "残高不足です。約 {{required}} {{asset}} が必要ですが、現在の残高は {{balance}} {{asset}} です",
+      "priceUnavailable": "{{asset}} の価格を取得できませんでした。しばらくしてからもう一度お試しください。",
+      "needsBtcForChange": "{{asset}} の一部だけを売却するには、残す {{asset}} を運ぶために {{sats}} sats の BTC が必要です。少額の BTC を追加するか、全額を売却してください。",
       "failedWithdrawal": "出金注文の作成に失敗しました"
     },
     "wallet": {

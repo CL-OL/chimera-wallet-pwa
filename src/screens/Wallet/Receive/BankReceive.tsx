@@ -17,8 +17,11 @@ import InlineAmountInput from '../../../components/InlineAmountInput'
 import BankTransferValidationMessages from '../../../components/BankTransferValidation'
 import AssetIcon from '../../../icons/AssetIcon'
 import {
-  BANK_TRANSFER_ASSET_LIST,
+  ASSETS,
   getAssetSymbolByAssetId,
+  getBankTransferAssetList,
+  getDisplayTicker,
+  getWrappedAssetId,
   requireAssetConfig,
   type AssetSymbol,
 } from '../../../lib/assets'
@@ -58,18 +61,19 @@ import { CopyField, SelectorField, receiveAssetOptions, useLeaveForReceiveNetwor
 
 export default function BankReceive() {
   const { navigate, goBack } = useContext(NavigationContext)
-  const { bankRecvInfo, setBankRecvInfo, recvInfo, setCurrentBankOrderType } = useContext(FlowContext)
+  const { bankRecvInfo, setBankRecvInfo, recvInfo, setRecvInfo, setCurrentBankOrderType } = useContext(FlowContext)
   const { svcWallet } = useContext(WalletContext)
   const { notifyResult } = useContext(TxResultContext)
   const { config } = useContext(ConfigContext)
 
   const { t } = useTranslation()
 
-  // Asset and network state (matching ReceiveAmount layout)
-  // Keep the asset picked on the previous receive screen when it can be bought by bank
+  // Asset and network state (matching ReceiveAmount layout). Starts on the
+  // asset the user came here with, if it can be bought by bank transfer.
+  const depositAssets = getBankTransferAssetList('buy')
   const [selectedAsset, setSelectedAsset] = useState<AssetSymbol>(() => {
-    const symbol = recvInfo.assetId ? getAssetSymbolByAssetId(recvInfo.assetId) : undefined
-    return BANK_TRANSFER_ASSET_LIST.some((asset) => asset.symbol === symbol) ? (symbol as AssetSymbol) : 'BTC'
+    const fromFlow = recvInfo.assetId ? getAssetSymbolByAssetId(recvInfo.assetId) : undefined
+    return fromFlow && depositAssets.some((asset) => asset.symbol === fromFlow) ? fromFlow : 'BTC'
   })
   const [assetSheetOpen, setAssetSheetOpen] = useState(false)
   const [networkSheetOpen, setNetworkSheetOpen] = useState(false)
@@ -118,6 +122,13 @@ export default function BankReceive() {
     }
     loadAddress()
   }, [svcWallet])
+
+  // Kept in the receive flow too, so switching to another network from here
+  // carries on with the same asset.
+  const handleAssetSelect = (symbol: AssetSymbol) => {
+    setSelectedAsset(symbol)
+    setRecvInfo((prev) => ({ ...prev, assetId: symbol === ASSETS.BTC.symbol ? undefined : getWrappedAssetId(symbol) }))
+  }
 
   const handleCreateDeposit = async () => {
     if (!validation.canProceed) {
@@ -201,6 +212,9 @@ export default function BankReceive() {
     ? `${bankConfig.currencyLabels[currency]} · ${bankConfig.circuitLabels[circuit]}`
     : bankConfig.currencyLabels[currency]
   const canContinue = validation.canProceed && !loading
+  // What the deposit credits, named in the transfer instructions
+  const orderAsset = order?.asset || selectedAsset
+  const creditedAsset = orderAsset.toUpperCase() === ASSETS.BTC.symbol ? ASSETS.BTC.name : getDisplayTicker(orderAsset)
 
   return (
     <>
@@ -269,6 +283,7 @@ export default function BankReceive() {
                         text: t('common.notifications.receive.bank.transferDetails', {
                           amount: prettyNumber(numAmount, 2),
                           currency,
+                          asset: creditedAsset,
                         }),
                       },
                     ]}
@@ -309,8 +324,8 @@ export default function BankReceive() {
       <OptionSheet
         isOpen={assetSheetOpen}
         onClose={() => setAssetSheetOpen(false)}
-        onSelect={(id) => setSelectedAsset(id as AssetSymbol)}
-        options={receiveAssetOptions(BANK_TRANSFER_ASSET_LIST)}
+        onSelect={(id) => handleAssetSelect(id as AssetSymbol)}
+        options={receiveAssetOptions(depositAssets)}
         selected={selectedAsset}
         title={t('components.assetNet.selectAsset')}
       />

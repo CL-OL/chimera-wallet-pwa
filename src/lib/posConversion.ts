@@ -112,10 +112,11 @@ const convertNow = async (paymentId: string, deps: ConvertPosPaymentDeps): Promi
       svcWallet: deps.svcWallet,
       signerPubkey: deps.signerPubkey,
       asset: 'BTC',
+      decimals: 8,
       currency,
       circuit,
       bankData,
-      amountSats,
+      amount: amountSats,
       email: getUserEmailForBankTransfer(),
       onOrderCreated: (created) => {
         orderId = created.id

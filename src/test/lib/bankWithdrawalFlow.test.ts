@@ -7,7 +7,7 @@ import {
   reportBankWithdrawalFunding,
   type BankOrder,
 } from '../../providers/bankTransfer'
-import { sendOffChain } from '../../lib/asp'
+import { sendAssets, sendOffChain } from '../../lib/asp'
 import { decodeArkAddress } from '../../lib/address'
 import { clearPendingBankWithdrawal, getPendingBankWithdrawal, savePendingBankWithdrawal } from '../../lib/bankWithdrawalAttempt'
 import { getBankOrderHistory } from '../../lib/bankOrderHistory'
@@ -19,6 +19,7 @@ import {
 import { consoleError } from '../../lib/logs'
 import {
   btcAmountToSats,
+  decimalAmountToBaseUnits,
   fundBankWithdrawal,
   resolvePendingBankWithdrawal,
   retryUnreportedBankDeposits,
@@ -33,7 +34,11 @@ vi.mock('../../providers/bankTransfer', () => ({
   // the returned deposit addresses and txid reports below are ramp's behaviour
   getBankTransferProvider: vi.fn(() => 'ramp'),
 }))
-vi.mock('../../lib/asp', () => ({ sendOffChain: vi.fn() }))
+vi.mock('../../lib/asp', () => ({ sendOffChain: vi.fn(), sendAssets: vi.fn() }))
+vi.mock('../../lib/assets', () => ({
+  getWrappedAssetId: vi.fn((symbol: string) => (symbol.toUpperCase() === 'USDT' ? usdtAssetId : undefined)),
+}))
+const usdtAssetId = vi.hoisted(() => 'aa'.repeat(32))
 vi.mock('../../lib/logs', () => ({ consoleError: vi.fn() }))
 
 const depositAddress = fixtures.lib.address.ark[0].address
@@ -46,9 +51,10 @@ const input = {
   svcWallet,
   signerPubkey,
   asset: 'BTC',
+  decimals: 8,
   currency: 'EUR' as const,
   circuit: 'sepa' as const,
-  amountSats: 25_000,
+  amount: 25_000,
   email: 'user@example.com',
 }
 
@@ -69,6 +75,19 @@ describe('btcAmountToSats', () => {
   })
 })
 
+describe('decimalAmountToBaseUnits', () => {
+  it('converts at the given decimals', () => {
+    expect(decimalAmountToBaseUnits('25.5', 6)).toBe(25_500_000)
+    expect(decimalAmountToBaseUnits('0.000001', 6)).toBe(1)
+    expect(decimalAmountToBaseUnits('7', 0)).toBe(7)
+  })
+
+  it('rejects digits past the decimals', () => {
+    expect(decimalAmountToBaseUnits('0.0000001', 6)).toBeUndefined()
+    expect(decimalAmountToBaseUnits('1.5', 0)).toBeUndefined()
+  })
+})
+
 describe('resolvePendingBankWithdrawal', () => {
   afterEach(() => {
     clearPendingBankWithdrawal()
@@ -77,13 +96,14 @@ describe('resolvePendingBankWithdrawal', () => {
   })
 
   const pending = (fundingState: 'funding' | 'funded') =>
-    savePendingBankWithdrawal({ order: order('WAITING_FOR_DEPOSIT'), fundingAddress: depositAddress, amountSats: 1, fundingState })
+    savePendingBankWithdrawal({ order: order('WAITING_FOR_DEPOSIT'), fundingAddress: depositAddress, asset: 'BTC', amount: 1, fundingState })
 
   const funded = () =>
     savePendingBankWithdrawal({
       order: order('WAITING_FOR_DEPOSIT'),
       fundingAddress: depositAddress,
-      amountSats: 1,
+      asset: 'BTC',
+      amount: 1,
       fundingState: 'funded',
       txid: 'funding-txid',
     })
@@ -173,7 +193,7 @@ describe('fundBankWithdrawal', () => {
     await fundBankWithdrawal(input)
 
     expect(sendOffChain).toHaveBeenCalledWith(svcWallet, 24_877, depositAddress)
-    expect(getPendingBankWithdrawal()).toMatchObject({ amountSats: 24_877, fundingState: 'funded' })
+    expect(getPendingBankWithdrawal()).toMatchObject({ asset: 'BTC', amount: 24_877, fundingState: 'funded' })
   })
 
   it('accepts the largest adjustment ramp may make', async () => {
@@ -192,6 +212,7 @@ describe('fundBankWithdrawal', () => {
     ['missing', { crypto_amount: null }],
     ['not a plain amount', { crypto_amount: '2.5e-4' }],
     ['for the wrong direction', { direction: 'onramp' as const }],
+    ['for another asset', { asset: 'USDT' }],
   ])('refuses an order whose amount is %s, before paying', async (_, overrides) => {
     created(overrides)
     const onOrderCreated = vi.fn()
@@ -281,6 +302,52 @@ describe('fundBankWithdrawal', () => {
     await expect(fundBankWithdrawal(input)).rejects.toBeInstanceOf(WithdrawalWalletNotConfiguredError)
     expect(createBankWithdraw).not.toHaveBeenCalled()
     expect(sendOffChain).not.toHaveBeenCalled()
+  })
+
+  describe('selling USDT', () => {
+    const usdtInput = { ...input, asset: 'USDT', decimals: 6, amount: 25_000_000 }
+
+    it('pays the order with an Arkade asset transfer, never plain sats', async () => {
+      created({ asset: 'USDT', crypto_amount: '25.000000' })
+      vi.mocked(sendAssets).mockResolvedValue('asset-txid')
+
+      await fundBankWithdrawal(usdtInput)
+
+      expect(createBankWithdraw).toHaveBeenCalledWith(
+        expect.objectContaining({ asset: 'USDT', cryptoAmountBaseUnits: 25_000_000, decimals: 6 }),
+      )
+      expect(sendAssets).toHaveBeenCalledWith(svcWallet, depositAddress, [{ assetId: usdtAssetId, amount: BigInt(25_000_000) }])
+      expect(sendOffChain).not.toHaveBeenCalled()
+      expect(getPendingBankWithdrawal()).toMatchObject({ asset: 'USDT', amount: 25_000_000, txid: 'asset-txid' })
+      expect(reportBankWithdrawalFunding).toHaveBeenCalledWith('order-1', 'asset-txid')
+    })
+
+    it("pays ramp's adjusted amount, read at the asset's decimals", async () => {
+      // lowered by 1000 base units: 0.001 USDT
+      created({ asset: 'USDT', crypto_amount: '24.999' })
+      vi.mocked(sendAssets).mockResolvedValue('asset-txid')
+
+      await fundBankWithdrawal(usdtInput)
+
+      expect(sendAssets).toHaveBeenCalledWith(svcWallet, depositAddress, [{ assetId: usdtAssetId, amount: BigInt(24_999_000) }])
+    })
+
+    it.each([
+      ['lowered by more than ramp may', { asset: 'USDT', crypto_amount: '24.998999' }],
+      ['in more decimals than the asset has', { asset: 'USDT', crypto_amount: '24.9999991' }],
+      ['for BTC', { asset: 'BTC', crypto_amount: '25.000000' }],
+    ])('refuses an order whose amount is %s, before paying', async (_, overrides) => {
+      created(overrides)
+
+      await expect(fundBankWithdrawal(usdtInput)).rejects.toThrow('Nothing was sent')
+      expect(sendAssets).not.toHaveBeenCalled()
+      expect(getPendingBankWithdrawal()).toBeUndefined()
+    })
+
+    it('fails before registering an order for an asset the wallet has no id for', async () => {
+      await expect(fundBankWithdrawal({ ...usdtInput, asset: 'ETH', decimals: 18 })).rejects.toThrow('Nothing was sent')
+      expect(createBankWithdraw).not.toHaveBeenCalled()
+    })
   })
 
   it('leaves the attempt in the funding state when the payment fails', async () => {

@@ -111,7 +111,7 @@
                 "madeTransfer": "I've Made the Transfer",
                 "orderStatus": "View Order Status",
                 "swiftFee": "A flat fee of {{fee}} {{currency}} applies to all incoming SWIFT transfers and will be deducted from the received amount.",
-                "transferDetails": "Transfer {{amount}} {{currency}} to the bank details below. Your Bitcoin will be credited once the transfer is confirmed."
+                "transferDetails": "Transfer {{amount}} {{currency}} to the bank details below. Your {{asset}} will be credited once the transfer is confirmed."
             }
 
         }

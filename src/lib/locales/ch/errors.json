@@ -55,7 +55,9 @@
       "bicSwift": "请输入您的 BIC/SWIFT 代码、账户持有人姓名和账户号码",
       "accountRouting": "请输入您的账户号码和路由号码",
       "invalidTransfer": "无效的转账方式",
-      "insufficientBalance": "余额不足。您需要约 {{required}} BTC，但目前只有 {{balance}} BTC",
+      "insufficientBalance": "余额不足。您需要约 {{required}} {{asset}}，但目前只有 {{balance}} {{asset}}",
+      "priceUnavailable": "无法获取 {{asset}} 的价格，请稍后再试。",
+      "needsBtcForChange": "只出售部分 {{asset}} 需要 {{sats}} 聪的 BTC 来承载您保留的 {{asset}}。请先充值少量 BTC，或全部出售。",
       "failedWithdrawal": "创建提现订单失败"
     },
     "wallet": {

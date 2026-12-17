@@ -83,7 +83,7 @@ export default function SendForm() {
   const { amountIsAboveMaxLimit, amountIsBelowMinLimit, utxoTxsAllowed, vtxoTxsAllowed } = useContext(LimitsContext)
   const { setOption } = useContext(OptionsContext)
   const { navigate } = useContext(NavigationContext)
-  const { assetBalances, assetMetadataCache, balance, svcWallet, isAssetVerified } = useContext(WalletContext)
+  const { assetBalances, assetMetadataCache, balance, spendableBalance, svcWallet, isAssetVerified } = useContext(WalletContext)
 
   const seededAssetId = sendInfo.assets?.[0]?.assetId
   const seededAssetSymbol = seededAssetId ? getAssetSymbolByAssetId(seededAssetId) : undefined
@@ -330,7 +330,7 @@ export default function SendForm() {
     const { satoshis } = sendInfo
     const { min, max } = lnUrlLimits
     if (!min || !max) return
-    if (min > balance) return setError(t('errors.LNURL.funds'))
+    if (min > spendableBalance) return setError(t('errors.LNURL.funds'))
     if (satoshis && satoshis < min) return setError(t('errors.LNURL.below'))
     if (satoshis && satoshis > max) return setError(t('errors.LNURL.above'))
     if (min === max) {

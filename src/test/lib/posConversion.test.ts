@@ -53,7 +53,7 @@ describe('convertPosPayment', () => {
     const result = await convertPosPayment('sale-1', deps)
 
     expect(fundBankWithdrawal).toHaveBeenCalledWith(
-      expect.objectContaining({ amountSats: 20_100, currency: 'CHF', circuit: 'swift', bankData, asset: 'BTC' }),
+      expect.objectContaining({ amount: 20_100, decimals: 8, currency: 'CHF', circuit: 'swift', bankData, asset: 'BTC' }),
     )
     expect(result?.conversion).toMatchObject({ status: 'submitted', orderId: 'order-9', currency: 'CHF' })
   })
@@ -150,7 +150,7 @@ describe('convertPosPayment', () => {
       setFiatPayout('CHF', 'swift', bankData)
       interrupted()
       vi.mocked(getBankOrderStatus).mockResolvedValue(order) // WAITING_FOR_DEPOSIT
-      savePendingBankWithdrawal({ order, fundingAddress: 'ark1x', amountSats: 20_100, fundingState: 'funded' })
+      savePendingBankWithdrawal({ order, fundingAddress: 'ark1x', asset: 'BTC', amount: 20_100, fundingState: 'funded' })
 
       expect((await convertPosPayment('sale-1', deps))?.conversion?.status).toBe('submitted')
       expect(fundBankWithdrawal).not.toHaveBeenCalled()
@@ -198,7 +198,7 @@ describe('convertPosPayment', () => {
       async (fundingState) => {
         setFiatPayout('CHF', 'swift', bankData)
         interrupted()
-        savePendingBankWithdrawal({ order, fundingAddress: 'ark1x', amountSats: 20_100, fundingState })
+        savePendingBankWithdrawal({ order, fundingAddress: 'ark1x', asset: 'BTC', amount: 20_100, fundingState })
         vi.mocked(getBankOrderStatus).mockResolvedValue({ ...order, status: 'EXPIRED' })
 
         const result = await convertPosPayment('sale-1', deps)

@@ -92,7 +92,7 @@
         "madeTransfer": "我已完成转账",
         "orderStatus": "查看订单状态",
         "swiftFee": "所有收到的 SWIFT 转账均收取固定费用 {{fee}} {{currency}}，该费用将从到账金额中扣除。",
-        "transferDetails": "将 {{amount}} {{currency}} 转账至以下银行账户信息。转账确认后，您的 Bitcoin 将到账。"
+        "transferDetails": "将 {{amount}} {{currency}} 转账至以下银行账户信息。转账确认后，您的 {{asset}} 将到账。"
       }
     }
   },

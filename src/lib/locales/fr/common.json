@@ -92,7 +92,7 @@
         "madeTransfer": "J’ai effectué le virement",
         "orderStatus": "Voir le statut de la commande",
         "swiftFee": "Des frais fixes de {{fee}} {{currency}} s'appliquent à tous les virements SWIFT entrants et seront déduits du montant reçu.",
-        "transferDetails": "Transférez {{amount}} {{currency}} vers les coordonnées bancaires ci-dessous. Vos bitcoins seront crédités une fois le virement confirmé."
+        "transferDetails": "Transférez {{amount}} {{currency}} vers les coordonnées bancaires ci-dessous. Vos {{asset}} seront crédités une fois le virement confirmé."
       }
     }
   },

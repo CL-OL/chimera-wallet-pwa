@@ -209,10 +209,10 @@ export default function Wallet() {
 
     if (choice === TRANSFER_METHOD.bank) {
       if (flowMode === 'send') {
-        setSendInfo({ ...emptySendInfo, method: TRANSFER_METHOD.bank })
+        setSendInfo({ ...emptySendInfo, ...sendAssetSeed(selectedFlowAsset), method: TRANSFER_METHOD.bank })
         navigate(Pages.BankSend)
       } else {
-        setRecvInfo({ ...emptyRecvInfo, method: TRANSFER_METHOD.bank })
+        setRecvInfo({ ...emptyRecvInfo, ...recvAssetSeed(selectedFlowAsset), method: TRANSFER_METHOD.bank })
         navigate(Pages.BankReceive)
       }
       setFlowMode(null)

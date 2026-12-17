@@ -92,7 +92,7 @@
         "madeTransfer": "Ho effettuato il trasferimento",
         "orderStatus": "Visualizza stato ordine",
         "swiftFee": "Si applica una commissione fissa di {{fee}} {{currency}} a tutti i trasferimenti SWIFT in entrata, che verrà detratta dall'importo ricevuto.",
-        "transferDetails": "Trasferisci {{amount}} {{currency}} ai dettagli bancari qui sotto. I tuoi Bitcoin saranno accreditati una volta confermato il trasferimento."
+        "transferDetails": "Trasferisci {{amount}} {{currency}} ai dettagli bancari qui sotto. I tuoi {{asset}} saranno accreditati una volta confermato il trasferimento."
       }
     }
   },

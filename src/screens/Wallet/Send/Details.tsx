@@ -36,7 +36,7 @@ export default function SendDetails() {
   const { aspInfo } = useContext(AspContext)
   const isAssetSend = Boolean(sendInfo.assets?.length)
   const { utxoTxsAllowed, vtxoTxsAllowed } = useContext(LimitsContext)
-  const { assetMetadataCache, balance, svcWallet, isAssetVerified } = useContext(WalletContext)
+  const { assetMetadataCache, spendableBalance, svcWallet, isAssetVerified } = useContext(WalletContext)
   const { notifyResult } = useContext(TxResultContext)
 
   const assetId = sendInfo.assets?.[0]?.assetId
@@ -119,10 +119,12 @@ export default function SendDetails() {
       }
     }
     const showTotal = (total: number) => {
-      if (balance < total) {
+      // What can be spent now, not the wallet total (which counts boarding
+      // funds and the sats the wallet's assets travel on).
+      if (spendableBalance < total) {
         setButtonLabel(t('errors.funds.insufficient'))
         setError(t('errors.funds.insufficientExtra', {
-            balance: prettyNumber(fromSatoshis(balance), 8),
+            balance: prettyNumber(fromSatoshis(spendableBalance), 8),
           })
       )
       } else {
@@ -169,7 +171,7 @@ export default function SendDetails() {
       total,
     })
     showTotal(total)
-  }, [sendInfo, balance, svcWallet, aspInfo])
+  }, [sendInfo, spendableBalance, svcWallet, aspInfo])
 
   const handleTxid = (txid: string, lnSend?: LnSendActivity) => {
     if (!txid) return handleError(t('errors.send.general.errorSend'))

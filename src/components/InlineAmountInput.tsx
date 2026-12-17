@@ -2,6 +2,7 @@ import { useContext, useEffect, useRef, useState } from 'react'
 import { ConfigContext } from '../providers/config'
 import { FiatContext } from '../providers/fiat'
 import { AssetPricesContext } from '../providers/assetPrices'
+import { useBankUnitPrice } from '../hooks/useBankUnitPrice'
 import { prettyNumber } from '../lib/format'
 import { ASSETS, getDisplayTicker, type AssetSymbol, unitsToCents } from '../lib/assets'
 import CurrencySwapIcon from '../icons/CurrencySwap'
@@ -49,6 +50,7 @@ export default function InlineAmountInput({
   const { config } = useContext(ConfigContext)
   const { toFiat, fromFiat, toCurrency, fromCurrency } = useContext(FiatContext)
   const { getPriceData } = useContext(AssetPricesContext)
+  const bankUnitPrice = useBankUnitPrice()
 
   // Track whether user is entering in crypto or fiat
   const [inputMode, setInputMode] = useState<'crypto' | 'fiat'>('crypto')
@@ -68,17 +70,9 @@ export default function InlineAmountInput({
   const isBtc = asset === ASSETS.BTC.symbol
   const assetRate = isAssetAmount || !isBtc ? getPriceData(asset).rate : 0
   // Bank transfers of an asset other than bitcoin: what one whole unit of it
-  // costs in the bank currency. Asset prices come in the display currency, so
-  // cross over to the bank currency through bitcoin's price in both.
-  const btcInDisplayFiat = toFiat(Math.pow(10, ASSETS.BTC.precision))
-  const bankAssetRate =
-    isBankTransfer && !isBtc && assetRate > 0
-      ? activeCurrency.toLowerCase() === config.fiat.toLowerCase()
-        ? assetRate
-        : btcInDisplayFiat > 0
-          ? (assetRate * toCurrency(Math.pow(10, ASSETS.BTC.precision), activeCurrency)) / btcInDisplayFiat
-          : 0
-      : 0
+  // costs in the bank currency (hooks/useBankUnitPrice, which BankSend also
+  // prices the order with). 0 = unknown.
+  const bankAssetRate = isBankTransfer && !isBtc ? bankUnitPrice(asset, activeCurrency) : 0
   const showFiat =
     allowFiat &&
     (isBankTransfer ? isBtc || bankAssetRate > 0 : isAssetAmount || !isBtc ? assetRate > 0 : true)
@@ -117,7 +111,7 @@ export default function InlineAmountInput({
     ? isBtc
       ? fromCurrency(value, activeCurrency) / Math.pow(10, assetPrecision)
       : bankAssetRate > 0
-        ? value / bankAssetRate
+        ? Number((value / bankAssetRate).toFixed(assetPrecision))
         : 0
     : value / Math.pow(10, assetPrecision)
 
@@ -174,7 +168,7 @@ export default function InlineAmountInput({
             // User entered the asset, convert to fiat at its exchange rate
             finalValue = isBtc
               ? toCurrency(Math.floor(numValue * Math.pow(10, assetPrecision)), activeCurrency)
-              : parseFloat((numValue * bankAssetRate).toFixed(2))
+              : Math.round(numValue * bankAssetRate * 100) / 100
           }
         } else {
           // Regular crypto mode

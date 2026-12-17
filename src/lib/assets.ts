@@ -1,6 +1,8 @@
 // Asset configuration for use throughout the application
 // Colors defined as CSS variables (--asset-*) in tokens.css
 
+import { getBankTransferProvider, type BankTransferProviderName } from './bankTransferProvider'
+
 export interface AssetConfig {
   symbol: string
   name: string
@@ -138,19 +140,27 @@ export const ASSET_LIST: AssetConfig[] = enabledAssets.assets
 /** Symbols listed in VITE_ENABLED_ASSETS that this build doesn't recognise. */
 export const getUnknownEnabledAssetSymbols = (): string[] => enabledAssets.unknown
 
-// Assets the fiat bank transfer (on/off-ramp) flow is offered for. Every other
-// asset can only be moved over Arkade or its native chain.
-const BANK_TRANSFER_SYMBOLS: AssetSymbol[] = ['BTC']
+/** A bank transfer's direction: `buy` is a deposit (fiat in, crypto out to the wallet), `sell` a withdrawal. */
+export type BankTransferDirection = 'buy' | 'sell'
 
-/** Whether the bank transfer flow should be offered for an asset symbol. */
-export const assetSupportsBankTransfer = (symbol: string): boolean => {
-  return BANK_TRANSFER_SYMBOLS.includes(symbol.toUpperCase() as AssetSymbol)
+// Assets the fiat bank transfer flow is offered for, per backend and
+// direction. Every other asset can only be moved over Arkade or its native
+// chain. ramp-system sells USDT as an Arkade asset (its `USDT-CX` ticker, see
+// providers/ramp.ts::toArkadeTicker), so it can be bought and sold by bank
+// transfer there: a sale is funded by an Arkade asset transfer
+// (lib/bankWithdrawalFlow). The legacy Chimera API only does BTC.
+const BANK_TRANSFER_SYMBOLS: Record<BankTransferProviderName, Record<BankTransferDirection, AssetSymbol[]>> = {
+  chimera: { buy: ['BTC'], sell: ['BTC'] },
+  ramp: { buy: ['BTC', 'USDT'], sell: ['BTC', 'USDT'] },
 }
 
-/** Assets selectable inside the bank transfer (on/off-ramp) screens. */
-export const BANK_TRANSFER_ASSET_LIST: AssetConfig[] = ASSET_LIST.filter((asset) =>
-  assetSupportsBankTransfer(asset.symbol),
-)
+/** Whether the bank transfer flow should be offered for an asset symbol in a direction. */
+export const assetSupportsBankTransfer = (symbol: string, direction: BankTransferDirection): boolean =>
+  BANK_TRANSFER_SYMBOLS[getBankTransferProvider()][direction].includes(symbol.toUpperCase() as AssetSymbol)
+
+/** Assets selectable inside the bank transfer screens for a direction (BankReceive buys, BankSend sells). */
+export const getBankTransferAssetList = (direction: BankTransferDirection): AssetConfig[] =>
+  ASSET_LIST.filter((asset) => !asset.comingSoon && assetSupportsBankTransfer(asset.symbol, direction))
 
 // Assets that stay on the home list even with a zero balance: BTC (always
 // held/usable) and CEXT (shown "Coming Soon" regardless of balance). Every

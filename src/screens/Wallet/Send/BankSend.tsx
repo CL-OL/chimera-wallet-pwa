@@ -15,7 +15,19 @@ import ErrorMessage from '../../../components/Error'
 import InlineAmountInput from '../../../components/InlineAmountInput'
 import BankTransferValidationMessages from '../../../components/BankTransferValidation'
 import WaitingForRound from '../../../components/WaitingForRound'
-import { BANK_TRANSFER_ASSET_LIST, getAssetConfig, getDisplayTicker, type AssetSymbol } from '../../../lib/assets'
+import {
+  ASSETS,
+  centsToUnits,
+  getAssetSymbolByAssetId,
+  getBankTransferAssetList,
+  getDisplayTicker,
+  getWrappedAssetId,
+  prettyAssetNumber,
+  requireAssetConfig,
+  type AssetSymbol,
+} from '../../../lib/assets'
+import { useBankUnitPrice } from '../../../hooks/useBankUnitPrice'
+import { prettyNumber } from '../../../lib/format'
 import { TERMS_AND_CONDITIONS, TRANSFER_METHOD } from '../../../lib/transferMethods'
 import TransactionsIcon from '../../../icons/Transactions'
 import { NavigationContext, Pages } from '../../../providers/navigation'
@@ -23,7 +35,6 @@ import { FlowContext } from '../../../providers/flow'
 import { WalletContext } from '../../../providers/wallet'
 import { FiatContext } from '../../../providers/fiat'
 import { TxResultContext } from '../../../providers/txResult'
-import { prettyNumber, fromSatoshis } from '../../../lib/format'
 import {
   fundBankWithdrawal,
   resolvePendingBankWithdrawal,
@@ -71,15 +82,29 @@ import {
 
 export default function BankSend() {
   const { navigate, goBack } = useContext(NavigationContext)
-  const { bankSendInfo, setBankSendInfo, setCurrentBankOrderType } = useContext(FlowContext)
-  const { balance, svcWallet } = useContext(WalletContext)
+  const { bankSendInfo, setBankSendInfo, sendInfo, setSendInfo, setCurrentBankOrderType } = useContext(FlowContext)
+  const { balance, spendableBalance, svcWallet, assetBalances, assetMetadataCache } = useContext(WalletContext)
   const { fromCurrency } = useContext(FiatContext)
   const { notifyResult } = useContext(TxResultContext)
+  const bankUnitPrice = useBankUnitPrice()
 
   const bankConfig = getBankTransferConfigSync()
 
-  // Asset and network state (matching SendForm layout)
-  const [selectedAsset, setSelectedAsset] = useState<AssetSymbol>('BTC')
+  // Asset and network state (matching SendForm layout). Starts on the asset the
+  // send flow carries, when it can be sold by bank transfer.
+  const sellAssets = getBankTransferAssetList('sell')
+  const [selectedAsset, setSelectedAsset] = useState<AssetSymbol>(() => {
+    const assetId = sendInfo.assets?.[0]?.assetId
+    const fromFlow = assetId ? getAssetSymbolByAssetId(assetId) : undefined
+    return fromFlow && sellAssets.some((asset) => asset.symbol === fromFlow) ? fromFlow : 'BTC'
+  })
+  const isBtc = selectedAsset === ASSETS.BTC.symbol
+  // BTC is plain sats; anything else is an Arkade asset with its own decimals.
+  const selectedAssetId = isBtc ? undefined : getWrappedAssetId(selectedAsset)
+  const selectedDecimals = isBtc
+    ? ASSETS.BTC.precision
+    : ((selectedAssetId ? assetMetadataCache.get(selectedAssetId)?.metadata?.decimals : undefined) ??
+      requireAssetConfig(selectedAsset).precision)
 
   // Form state
   const [currency, setCurrency] = useState<BankCurrency>(bankSendInfo.currency || bankConfig.defaultCurrency)
@@ -101,6 +126,10 @@ export default function BankSend() {
   const validation = useBankTransferValidation({ amount: numAmount, currency, circuit })
 
   const [availableBalance, setAvailableBalance] = useState(0)
+  // The selected asset's spendable balance, in its base units
+  const selectedBalance = isBtc
+    ? BigInt(availableBalance)
+    : (assetBalances.find((asset) => asset.assetId === selectedAssetId)?.amount ?? BigInt(0))
   const { aspInfo } = useContext(AspContext)
   const { t } = useTranslation()
 
@@ -120,6 +149,26 @@ export default function BankSend() {
 
   const handleOrderHistory = () => {
     navigate(Pages.BankOrderHistory)
+  }
+
+  // Kept in the send flow too, so switching to another network from here
+  // carries on with the same asset.
+  const handleAssetSelect = (symbol: AssetSymbol) => {
+    setSelectedAsset(symbol)
+    const assetId = symbol === ASSETS.BTC.symbol ? undefined : getWrappedAssetId(symbol)
+    setSendInfo({ ...sendInfo, assets: assetId ? [{ assetId, amount: BigInt(0) }] : undefined })
+  }
+
+  /**
+   * The amount of the selected asset that `fiatAmount` in the bank currency
+   * buys, in its base units. BTC is priced by FiatContext, any other asset per
+   * whole unit like the amount input shows it. Undefined when no price is known.
+   */
+  const fiatToBaseUnits = (fiatAmount: number): number | undefined => {
+    if (isBtc) return fromCurrency(fiatAmount, currency)
+    const unitPrice = bankUnitPrice(selectedAsset, currency)
+    if (!unitPrice) return
+    return Math.round((fiatAmount / unitPrice) * Math.pow(10, selectedDecimals))
   }
 
   // Update circuit when currency changes
@@ -253,19 +302,40 @@ export default function BankSend() {
       setLoading(true)
       setError('')
 
-      // Convert fiat amount to satoshis using the live exchange rate
-      const requiredSats = fromCurrency(numAmount, currency)
+      // Convert the fiat amount to the asset's base units at the live price
+      const required = fiatToBaseUnits(numAmount)
+      if (!required || !Number.isSafeInteger(required) || required <= 0) {
+        setError(t('errors.send.bank.priceUnavailable', { asset: selectedAsset }))
+        return
+      }
 
-      // Check balance before doing anything
-      if (balance < requiredSats) {
+      // Check balance before doing anything. For BTC that's what can be spent
+      // now (getBalance().available), never the wallet total: the total counts
+      // the sats the wallet's assets travel on.
+      const spendable = selectedBalance
+      if (spendable < BigInt(required)) {
         // The message has to be assigned to state — building the string alone
         // left the screen silent, so the button just appeared to do nothing.
+        const pretty = (units: bigint) => prettyAssetNumber(centsToUnits(units, selectedDecimals), selectedDecimals)
         setError(
           t('errors.send.bank.insufficientBalance', {
-            required: prettyNumber(fromSatoshis(requiredSats), 8),
-            balance: prettyNumber(fromSatoshis(balance), 8),
+            required: pretty(BigInt(required)),
+            balance: pretty(spendable),
+            asset: selectedAsset,
           }),
         )
+        return
+      }
+
+      // Every Arkade output carries the server's dust amount in sats. Selling
+      // part of an asset sends what's kept back as change, which needs its own
+      // dust carrier, paid from BTC. Without it the payment fails only after
+      // ramp's order exists, and that order then blocks the next withdrawal
+      // until it expires, so check before creating it. A full sale's carrier
+      // comes from the coins it spends.
+      const dust = Number(aspInfo.dust)
+      if (!isBtc && BigInt(required) < spendable && spendableBalance < dust) {
+        setError(t('errors.send.bank.needsBtcForChange', { asset: selectedAsset, sats: dust }))
         return
       }
 
@@ -278,11 +348,12 @@ export default function BankSend() {
       await fundBankWithdrawal({
         svcWallet,
         signerPubkey: aspInfo.signerPubkey,
-        asset: 'BTC',
+        asset: selectedAsset,
+        decimals: selectedDecimals,
         currency,
         circuit,
         bankData,
-        amountSats: requiredSats,
+        amount: required,
         email: getUserEmailForBankTransfer(),
         onOrderCreated: (order) => {
           setBankSendInfo({
@@ -336,8 +407,7 @@ export default function BankSend() {
     )
   }
 
-  const selectedAssetConfig = getAssetConfig(selectedAsset)
-  const assetOptions: SendOption[] = BANK_TRANSFER_ASSET_LIST.filter((asset) => !asset.comingSoon).map((asset) => ({
+  const assetOptions: SendOption[] = sellAssets.map((asset) => ({
     id: asset.symbol,
     label: `${asset.name} ${getDisplayTicker(asset.symbol)}`,
     icon: <AssetIcon symbol={asset.symbol} size={40} />,
@@ -399,7 +469,7 @@ export default function BankSend() {
             <div className='v2-stack v2-stack--centered v2-stack--loose'>
               <AssetPill
                 symbol={selectedAsset}
-                label={`${selectedAssetConfig?.name ?? selectedAsset} - ${fromSatoshis(availableBalance)} BTC`}
+                label={`${requireAssetConfig(selectedAsset).name} - ${prettyAssetNumber(centsToUnits(selectedBalance, selectedDecimals), selectedDecimals)} ${getDisplayTicker(selectedAsset)}`}
                 onClick={() => setAssetSheetOpen(true)}
               />
 
@@ -465,7 +535,7 @@ export default function BankSend() {
       <OptionSheet
         isOpen={assetSheetOpen}
         onClose={() => setAssetSheetOpen(false)}
-        onSelect={(id) => setSelectedAsset(id as AssetSymbol)}
+        onSelect={(id) => handleAssetSelect(id as AssetSymbol)}
         options={assetOptions}
         selected={selectedAsset}
         title={t('components.assetNet.selectAsset')}

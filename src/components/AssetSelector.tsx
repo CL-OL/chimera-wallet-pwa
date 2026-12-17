@@ -1,9 +1,16 @@
 import { useState } from 'react'
-import { ASSET_LIST, type AssetConfig, type AssetSymbol, getAssetConfig, getDisplayTicker } from '../lib/assets'
+import {
+  ASSET_LIST,
+  type AssetConfig,
+  type AssetSymbol,
+  centsToUnits,
+  getAssetConfig,
+  getDisplayTicker,
+  prettyAssetNumber,
+} from '../lib/assets'
 import AssetIcon from '../icons/AssetIcon'
 import SelectSheet from './SelectSheet'
 import SelectorField from './SelectorField'
-import {fromSatoshis} from '../lib/format'
 import { useTranslation } from 'react-i18next'
 
 interface AssetSelectorProps {
@@ -14,7 +21,10 @@ interface AssetSelectorProps {
   selected: AssetSymbol
   isOpen?: boolean
   setIsOpen?: (isOpen: boolean) => void
-  selectedBalance ?: number
+  /** The selected asset's balance in its base units (sats for BTC). */
+  selectedBalance ?: bigint
+  /** The selected asset's decimals; defaults to its configured precision. */
+  selectedDecimals ?: number
   style ?: React.CSSProperties
   showValue ?: boolean
   iconSize ?: number
@@ -28,6 +38,7 @@ export default function AssetSelector({
   isOpen: externalIsOpen,
   setIsOpen: externalSetIsOpen,
   selectedBalance,
+  selectedDecimals,
   style,
   showValue,
   iconSize = 20
@@ -47,9 +58,10 @@ export default function AssetSelector({
     description: getDisplayTicker(asset.symbol),
     icon: <AssetIcon symbol={asset.symbol} size={32} />,
   }))
+  const decimals = selectedDecimals ?? selectedConfig?.precision ?? 8
   const selectedBalanceLabel =
   selectedBalance !== undefined
-    ? `${selectedConfig?.name} - ${fromSatoshis(selectedBalance)} BTC`
+    ? `${selectedConfig?.name} - ${prettyAssetNumber(centsToUnits(selectedBalance, decimals), decimals)} ${getDisplayTicker(selected)}`
     : getDisplayTicker(selected)
 
   return (

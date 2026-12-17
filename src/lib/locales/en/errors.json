@@ -60,7 +60,9 @@
             "bicSwift": "Please enter your BIC/SWIFT code, account holder name, and account number",
             "accountRouting": "Please enter your account number and routing number",
             "invalidTransfer": "Invalid transfer method",
-            "insufficientBalance": "Insufficient balance. You need ~{{required}} BTC but only have {{balance}} BTC",
+            "insufficientBalance": "Insufficient balance. You need ~{{required}} {{asset}} but only have {{balance}} {{asset}}",
+            "priceUnavailable": "Couldn't get a price for {{asset}}. Please try again in a moment.",
+            "needsBtcForChange": "Selling only part of your {{asset}} needs {{sats}} sats of BTC to carry the {{asset}} you keep. Add a little BTC, or sell all of it.",
             "failedWithdrawal": "Failed to create withdrawal order"
         },
         "wallet": {

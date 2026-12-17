@@ -10,6 +10,8 @@ import {useTranslation} from 'react-i18next'
 interface NetworkSelectorProps {
   /** Asset the transfer is for; decides whether bank transfer is offered. */
   assetSymbol?: string
+  /** Receiving offers a bank deposit (buy), sending a bank withdrawal (sell); the assets differ. */
+  mode: 'send' | 'receive'
   label?: string
   onSelect: (network: TransferMethod) => void
   selected: TransferMethod | undefined
@@ -20,6 +22,7 @@ interface NetworkSelectorProps {
 
 export default function NetworkSelector({
   assetSymbol = ASSETS.BTC.symbol,
+  mode,
   label,
   onSelect,
   selected,
@@ -35,7 +38,7 @@ export default function NetworkSelector({
   const { t } = useTranslation()
 
   const selectedConfig = selected ? getNetworkConfig(selected) : undefined
-  const showBank = assetSupportsBankTransfer(assetSymbol)
+  const showBank = assetSupportsBankTransfer(assetSymbol, mode === 'receive' ? 'buy' : 'sell')
   const options = SEND_NETWORK_LIST.filter(
     (network) => network.id !== TRANSFER_METHOD.bank || showBank,
   ).map((network) => ({

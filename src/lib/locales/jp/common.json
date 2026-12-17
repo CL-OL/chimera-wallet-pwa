@@ -92,7 +92,7 @@
         "madeTransfer": "振込を完了しました",
         "orderStatus": "注文状況を表示",
         "swiftFee": "すべてのSWIFT入金には {{fee}} {{currency}} の固定手数料が適用され、受取額から差し引かれます。",
-        "transferDetails": "以下の銀行情報へ {{amount}} {{currency}} を送金してください。振込確認後にBitcoinが入金されます。"
+        "transferDetails": "以下の銀行情報へ {{amount}} {{currency}} を送金してください。振込確認後に{{asset}}が入金されます。"
       }
     }
   },

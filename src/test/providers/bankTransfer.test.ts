@@ -7,6 +7,7 @@ vi.mock('../../providers/ramp', () => ({
   createOffRampOrder: vi.fn(),
   reportRampDeposit: vi.fn(),
   getRampLimits: vi.fn(),
+  getRampAssetPrecision: vi.fn(),
 }))
 
 describe('createBankWithdraw', () => {
@@ -28,7 +29,8 @@ describe('createBankWithdraw', () => {
       asset: 'BTC',
       fiatCurrency: 'EUR',
       email: 'user@example.com',
-      cryptoAmountSats: 100_000,
+      cryptoAmountBaseUnits: 100_000,
+      decimals: 8,
       circuit: 'sepa',
     })
 
@@ -52,10 +54,62 @@ describe('createBankWithdraw', () => {
         asset: 'BTC',
         fiatCurrency: 'EUR',
         email: 'user@example.com',
-        cryptoAmountSats: 100_000,
+        cryptoAmountBaseUnits: 100_000,
+        decimals: 8,
         circuit: 'sepa',
       }),
     ).rejects.toThrow('Ramp returned an invalid withdrawal deposit address')
+  })
+})
+
+describe('createBankWithdraw of USDT', () => {
+  const depositCryptoAddress = fixtures.lib.address.ark[0].address
+  const usdt = {
+    asset: 'USDT',
+    fiatCurrency: 'EUR' as const,
+    email: 'user@example.com',
+    cryptoAmountBaseUnits: 25_500_000,
+    decimals: 6,
+    circuit: 'sepa' as const,
+  }
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.clearAllMocks()
+  })
+
+  it("sends the amount at the asset's decimals once ramp agrees on them", async () => {
+    vi.stubEnv('VITE_BANK_TRANSFER_PROVIDER', 'ramp')
+    vi.mocked(ramp.getRampAssetPrecision).mockResolvedValue(6)
+    vi.mocked(ramp.createOffRampOrder).mockResolvedValue({
+      order: { id: 'order-1' },
+      deposit_crypto_address: depositCryptoAddress,
+      fee: {} as never,
+    } as never)
+
+    await createBankWithdraw(usdt)
+
+    expect(ramp.getRampAssetPrecision).toHaveBeenCalledWith('USDT')
+    expect(ramp.createOffRampOrder).toHaveBeenCalledWith(
+      expect.objectContaining({ asset: 'USDT', crypto_amount: '25.500000' }),
+    )
+  })
+
+  it.each([
+    ['counts it in other decimals', 8],
+    ["doesn't list it", undefined],
+  ])('creates no order when ramp %s', async (_, precision) => {
+    vi.stubEnv('VITE_BANK_TRANSFER_PROVIDER', 'ramp')
+    vi.mocked(ramp.getRampAssetPrecision).mockResolvedValue(precision)
+
+    await expect(createBankWithdraw(usdt)).rejects.toThrow('Nothing was sent')
+    expect(ramp.createOffRampOrder).not.toHaveBeenCalled()
+  })
+
+  it('creates no order on the legacy provider, which only sells BTC', async () => {
+    vi.stubEnv('VITE_BANK_TRANSFER_PROVIDER', 'chimera')
+
+    await expect(createBankWithdraw(usdt)).rejects.toThrow('Nothing was sent')
   })
 })
 

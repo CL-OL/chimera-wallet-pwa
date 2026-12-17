@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useState } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BTC_ASSET_ID, findMarket, makeCachedFeedFetch, QUOTE_OPTIONS, validatePlan } from '@arkade-os/swap'
 import { useOfferQuote } from '@arkade-os/solver-discovery/react'
@@ -41,6 +41,8 @@ import {
   type AssetSymbol,
 } from '../../../lib/assets'
 import { getSolverOrigin, preFeeDisplayRate } from '../../../lib/swapMarkets'
+import { amountDisplayCandidates, formatSwapRate } from '../../../lib/swapAmountFormat'
+import { fitFontSize, useFitBox } from '../../../hooks/useFitText'
 import UnverifiedBadge from '../../../components/UnverifiedBadge'
 import { type AssetSwapQuoteSnapshot } from '../../../lib/swapRepository'
 import { extractError } from '../../../lib/error'
@@ -74,14 +76,14 @@ const DEBOUNCE_MS = 600
  * capped like balances are, so an 18-decimal token doesn't print 18 digits. */
 const displayDecimals = (decimals: number) => Math.min(decimals, BALANCE_DISPLAY_DECIMALS)
 
-/** Font size for a big swap amount: full size for short values, scaled down
- * as the text grows so it stays inside the card. */
-const AMOUNT_FULL_SIZE_CHARS = 9
-const amountFontSize = (text: string): string => {
-  const length = Math.max(text.length, 1)
-  if (length <= AMOUNT_FULL_SIZE_CHARS) return '2rem'
-  return `${Math.max(1, (2 * AMOUNT_FULL_SIZE_CHARS) / length).toFixed(3)}rem`
-}
+/** Font size range (px) for a big swap amount: full size while it fits, then
+ * shrunk to the width of its box, never below the minimum. */
+const AMOUNT_MAX_FONT_PX = 32
+const AMOUNT_MIN_FONT_PX = 14
+
+/** Integer digits the amount input accepts. Beyond that it's a typo, and the
+ * value would only scroll out of view. */
+const MAX_AMOUNT_INTEGER_DIGITS = 15
 
 const assetIdForSymbol = (symbol: AssetSymbol): string | undefined =>
   symbol === 'BTC' ? BTC_ASSET_ID : getWrappedAssetId(symbol)
@@ -90,7 +92,7 @@ export default function AssetSwapForm({ onBack }: SwapFormProps) {
   const { t } = useTranslation()
   const { aspInfo } = useContext(AspContext)
   const { markets, swapAvailable, createSwap } = useContext(AssetSwapsContext)
-  const { balance, assetBalances } = useContext(WalletContext)
+  const { spendableBalance, assetBalances } = useContext(WalletContext)
   const { assetSwapFromAssetId, setAssetSwapFromAssetId } = useContext(FlowContext)
   const { toFiat } = useContext(FiatContext)
   const { getPriceData } = useContext(AssetPricesContext)
@@ -129,9 +131,11 @@ export default function AssetSwapForm({ onBack }: SwapFormProps) {
     const cfg = swappableAssets.find((asset) => asset.symbol === symbol)
     const assetId = assetIdForSymbol(symbol)
     if (!cfg || !assetId) return undefined
+    // BTC: only what can be spent now, which leaves out the dust carrier the
+    // wallet's assets travel on. Swapping those sats would strand or burn them.
     const balanceAtomic =
       assetId === BTC_ASSET_ID
-        ? BigInt(Math.max(0, Math.floor(balance)))
+        ? BigInt(Math.max(0, Math.floor(spendableBalance)))
         : (assetBalances.find((entry) => entry.assetId === assetId)?.amount ?? BigInt(0))
     return {
       symbol,
@@ -230,6 +234,9 @@ export default function AssetSwapForm({ onBack }: SwapFormProps) {
   const planError = currentPlan ? validatePlan(currentPlan, balanceAtomic, aspInfo.dust) : undefined
 
   const validationMessage = (): string | undefined => {
+    // The success page keeps nothing to validate: the balance has just dropped
+    // by the amount swapped, so checking it again read as "insufficient".
+    if (completed) return undefined
     if (!toAsset || !hasPositiveAmount) return undefined
     if (exceedsBalance) return t('apps.swap.insufficientBalance')
     if (!pair?.market) return t('apps.swap.noMarket')
@@ -263,8 +270,9 @@ export default function AssetSwapForm({ onBack }: SwapFormProps) {
   const changeAmount = (value: string) => {
     if (!fromAsset) return
     if (value !== '' && !/^\d*\.?\d*$/.test(value)) return
-    const [, fraction = ''] = value.split('.')
+    const [integer, fraction = ''] = value.split('.')
     if (fraction.length > fromAsset.decimals) return
+    if (integer.replace(/^0+(?=\d)/, '').length > MAX_AMOUNT_INTEGER_DIGITS) return
     setConfirmError('')
     setAmount(value)
   }
@@ -325,6 +333,7 @@ export default function AssetSwapForm({ onBack }: SwapFormProps) {
         toAmount: prettyAssetNumber(currentPlan.receive.display, displayDecimals(toAsset.decimals)),
         toTicker: toAsset.ticker,
       })
+      setAmount('')
     } catch (error) {
       setConfirmError(extractError(error))
     } finally {
@@ -396,7 +405,7 @@ export default function AssetSwapForm({ onBack }: SwapFormProps) {
         ],
         [
           t('apps.swap.rate'),
-          toAsset ? `1 ${fromAsset.ticker} ≈ ${prettyAssetNumber(preFeeDisplayRate(currentPlan), displayDecimals(toAsset.decimals))} ${toAsset.ticker}` : '',
+          toAsset ? `1 ${fromAsset.ticker} ≈ ${formatSwapRate(preFeeDisplayRate(currentPlan), displayDecimals(toAsset.decimals))} ${toAsset.ticker}` : '',
         ],
         [t('apps.swap.fee'), `${(currentPlan.market.fee_bps / 100).toFixed(2)}%`],
         ...(customSolver ? ([[t('settings.solvers.solver'), t('settings.solvers.custom')]] as TableData) : []),
@@ -411,7 +420,9 @@ export default function AssetSwapForm({ onBack }: SwapFormProps) {
           <FlexCol gap='1.5rem'>
             <ErrorMessage error={Boolean(confirmError)} text={confirmError} />
 
-            <div style={{ position: 'relative' }}>
+            {/* Full width: the column aligns its children to the start, so without
+                it the card would size itself to the amount being shown. */}
+            <div style={{ position: 'relative', width: '100%' }}>
               <Shadow fat>
                 <FlexCol gap='0'>
                   <SwapAssetRow
@@ -420,33 +431,13 @@ export default function AssetSwapForm({ onBack }: SwapFormProps) {
                     onClick={() => setFromPickerOpen(true)}
                     sublabelClickable
                     onSublabelClick={useMaxBalance}
-                    sublabel={`${prettyAssetNumber(centsToUnits(fromAsset.balanceAtomic, fromAsset.decimals), fromAsset.decimals)} ${fromAsset.ticker} ${t('apps.swap.available')}`}
-                    amount={
-                      <input
-                          type='text'
-                          inputMode='decimal'
-                          placeholder='0'
-                          value={amount}
-                          onChange={(ev) => changeAmount(ev.target.value)}
-                          data-testid='asset-swap-amount'
-                          style={{
-                            width: '100%',
-                            minWidth: '2ch',
-                            background: 'transparent',
-                            border: 'none',
-                            color: 'var(--white)',
-                            fontSize: amountFontSize(amount),
-                            fontWeight: 'bold',
-                            outline: 'none',
-                            textAlign: 'right',
-                            padding: 0,
-                          }}
-                        />
-                    }
+                    sublabel={`${prettyAssetNumber(centsToUnits(fromAsset.balanceAtomic, fromAsset.decimals), displayDecimals(fromAsset.decimals))} ${fromAsset.ticker} ${t('apps.swap.available')}`}
+                    amount={<SwapAmountInput value={amount} onChange={changeAmount} />}
                     tickerLabel={fromAsset.ticker}
                   />
 
-                  <div style={{ borderTop: '1px solid var(--dark10)', margin: '0.75rem 0' }} />
+                  {/* Tall enough for the flip button to sit in without covering either row. */}
+                  <div style={{ borderTop: '1px solid var(--dark10)', margin: '1.25rem 0' }} />
 
                   <SwapAssetRow
                     icon={toAsset ? <AssetIcon symbol={toAsset.symbol} size={32} /> : undefined}
@@ -459,11 +450,8 @@ export default function AssetSwapForm({ onBack }: SwapFormProps) {
                     sublabel={toAsset ? toAsset.ticker : t('apps.swap.noMarket')}
                     amount={
                       <SwapAmountText
-                        value={
-                          toAsset && currentPlan
-                            ? prettyAssetNumber(currentPlan.receive.display, displayDecimals(toAsset.decimals))
-                            : '0'
-                        }
+                        display={toAsset && currentPlan ? currentPlan.receive.display : '0'}
+                        maxDecimals={toAsset ? displayDecimals(toAsset.decimals) : 0}
                       />
                     }
                     tickerLabel={toAsset?.ticker}
@@ -492,19 +480,26 @@ export default function AssetSwapForm({ onBack }: SwapFormProps) {
             />
 
             {amountFiat !== undefined ? (
-              <TextSecondary centered>
-                {prettyAssetNumber(amountFiat, 2)} {config.fiat}
-              </TextSecondary>
+              <div style={{ width: '100%' }}>
+                <TextSecondary centered>
+                  {prettyAssetNumber(amountFiat.toFixed(2), 2)} {config.fiat}
+                </TextSecondary>
+              </div>
             ) : null}
 
             {currentPlan && toAsset ? (
               <Shadow lighter>
                 <FlexCol gap='0.5rem' padding='0.75rem'>
-                  <FlexRow between>
-                    <TextSecondary>{t('apps.swap.rate')}</TextSecondary>
-                    <Text bold>
-                      1 {fromAsset.ticker} ≈ {prettyAssetNumber(preFeeDisplayRate(currentPlan), displayDecimals(toAsset.decimals))} {toAsset.ticker}
-                    </Text>
+                  <FlexRow between alignItems='flex-start'>
+                    <div style={{ flexShrink: 0 }}>
+                      <TextSecondary>{t('apps.swap.rate')}</TextSecondary>
+                    </div>
+                    {/* Wraps rather than truncating: a cut-off rate misstates the price. */}
+                    <div style={{ minWidth: 0 }}>
+                      <Text bold right wrap>
+                        1 {fromAsset.ticker} ≈ {formatSwapRate(preFeeDisplayRate(currentPlan), displayDecimals(toAsset.decimals))} {toAsset.ticker}
+                      </Text>
+                    </div>
                   </FlexRow>
                   <FlexRow between>
                     <TextSecondary>{t('apps.swap.fee')}</TextSecondary>
@@ -538,7 +533,7 @@ export default function AssetSwapForm({ onBack }: SwapFormProps) {
           <Text bold large>
             {t('common.general.confirm')}
           </Text>
-          <Table data={reviewData} />
+          <Table data={reviewData} wrapValues />
           <ErrorMessage error={Boolean(confirmError)} text={confirmError} />
           <Button
             onClick={confirmSwap}
@@ -579,84 +574,133 @@ function SwapAssetRow({
   amount: React.ReactNode
   tickerLabel?: string
 }) {
+  // Two lines beside the icon: the asset name and its amount, then the
+  // balance/ticker and the amount's ticker. Keeping the balance off the
+  // amount's line is what gives the amount its width: side by side, a long
+  // balance left it a few characters and cut the number off.
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', width: '100%' }}>
-      {/* Both sides may shrink (minWidth 0) so a long amount can't push the
-          row, and the card, past the screen edge. */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flex: '0 1 auto', minWidth: 0 }}>
-        <div
-          style={{
-            width: '40px',
-            height: '40px',
-            borderRadius: '50%',
-            background: 'var(--dark10)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            flexShrink: 0,
-          }}
-        >
-          {icon}
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem', minWidth: 0 }}>
-          <div onClick={onClick} style={onClick ? { cursor: 'pointer' } : undefined}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', width: '100%' }}>
+      <div
+        style={{
+          width: '40px',
+          height: '40px',
+          borderRadius: '50%',
+          background: 'var(--dark10)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          flexShrink: 0,
+        }}
+      >
+        {icon}
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem', flex: '1 1 0', minWidth: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0 }}>
+          <div onClick={onClick} style={{ flex: '0 1 auto', minWidth: 0, cursor: onClick ? 'pointer' : undefined }}>
             <FlexRow gap='0.25rem'>
               <Text bold>{name}</Text>
               {onClick ? <ChevronDown /> : null}
             </FlexRow>
           </div>
+          <div style={{ flex: '1 1 0', minWidth: '4rem', display: 'flex', justifyContent: 'flex-end' }}>{amount}</div>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.75rem' }}>
           <div
             onClick={sublabelClickable ? onSublabelClick : undefined}
             data-testid={sublabelClickable ? 'asset-swap-max' : undefined}
-            style={sublabelClickable ? { cursor: 'pointer' } : undefined}
+            style={{ minWidth: 0, cursor: sublabelClickable ? 'pointer' : undefined }}
           >
             <Text smaller color='neutral-500' wrap>
               {sublabel}
             </Text>
           </div>
+          {tickerLabel ? (
+            <div style={{ flexShrink: 0 }}>
+              <Text smaller color='neutral-500'>
+                {tickerLabel}
+              </Text>
+            </div>
+          ) : null}
         </div>
-      </div>
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'flex-end',
-          flex: '1 1 0',
-          minWidth: '5rem',
-          overflow: 'hidden',
-        }}
-      >
-        {amount}
-        {tickerLabel ? (
-          <Text smaller color='neutral-500'>
-            {tickerLabel}
-          </Text>
-        ) : null}
       </div>
     </div>
   )
 }
 
-/** The quoted "to" amount: shrinks with its length like the input does, and
- * truncates with an ellipsis (full value on hover) if it still can't fit. */
-function SwapAmountText({ value }: { value: string }) {
+/** The amount the user is swapping: shrinks to fit its box as it grows, so
+ * every digit stays visible (input is capped well before the minimum size
+ * would be outgrown). */
+function SwapAmountInput({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const boxRef = useRef<HTMLDivElement>(null)
+  const { width, font } = useFitBox(boxRef)
+  const fontSize = fitFontSize(value || '0', width, font, AMOUNT_MAX_FONT_PX, AMOUNT_MIN_FONT_PX) ?? AMOUNT_MIN_FONT_PX
+
   return (
-    <p
-      title={value}
-      style={{
-        color: 'var(--white50)',
-        fontSize: amountFontSize(value),
-        fontWeight: 'bold',
-        lineHeight: 1.2,
-        margin: 0,
-        maxWidth: '100%',
-        overflow: 'hidden',
-        textOverflow: 'ellipsis',
-        whiteSpace: 'nowrap',
-      }}
-    >
-      {value}
-    </p>
+    <div ref={boxRef} style={{ width: '100%', fontWeight: 700 }}>
+      <input
+        type='text'
+        inputMode='decimal'
+        placeholder='0'
+        value={value}
+        onChange={(ev) => onChange(ev.target.value)}
+        data-testid='asset-swap-amount'
+        style={{
+          width: '100%',
+          background: 'transparent',
+          border: 'none',
+          color: 'var(--white)',
+          fontFamily: 'inherit',
+          fontSize: `${fontSize}px`,
+          fontWeight: 'inherit',
+          lineHeight: 1.2,
+          outline: 'none',
+          textAlign: 'right',
+          padding: 0,
+        }}
+      />
+    </div>
+  )
+}
+
+/** The quoted "to" amount: shrinks to fit its box like the input; if it still
+ * doesn't fit at the smallest size, drops fraction digits rather than cutting
+ * the number off. The full value stays in the tooltip. */
+function SwapAmountText({ display, maxDecimals }: { display: string; maxDecimals: number }) {
+  const boxRef = useRef<HTMLDivElement>(null)
+  const { width, font } = useFitBox(boxRef)
+  const candidates = amountDisplayCandidates(display, maxDecimals)
+
+  let shown = candidates[candidates.length - 1]
+  let fontSize = AMOUNT_MIN_FONT_PX
+  for (const candidate of candidates) {
+    const size = fitFontSize(candidate, width, font, AMOUNT_MAX_FONT_PX, AMOUNT_MIN_FONT_PX)
+    if (size !== undefined) {
+      shown = candidate
+      fontSize = size
+      break
+    }
+  }
+
+  return (
+    <div ref={boxRef} style={{ width: '100%', fontWeight: 700 }}>
+      <p
+        title={candidates[0]}
+        data-testid='asset-swap-receive'
+        style={{
+          color: 'var(--white50)',
+          fontSize: `${fontSize}px`,
+          fontWeight: 'inherit',
+          lineHeight: 1.2,
+          margin: 0,
+          textAlign: 'right',
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+          whiteSpace: 'nowrap',
+        }}
+      >
+        {shown}
+      </p>
+    </div>
   )
 }
 

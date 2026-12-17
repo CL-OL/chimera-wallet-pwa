@@ -55,7 +55,9 @@
       "bicSwift": "Por favor, introduce tu código BIC/SWIFT, el nombre del titular y el número de cuenta",
       "accountRouting": "Por favor, introduce tu número de cuenta y número de ruta",
       "invalidTransfer": "Método de transferencia no válido",
-      "insufficientBalance": "Saldo insuficiente. Necesitas aproximadamente {{required}} BTC pero solo tienes {{balance}} BTC",
+      "insufficientBalance": "Saldo insuficiente. Necesitas aproximadamente {{required}} {{asset}} pero solo tienes {{balance}} {{asset}}",
+      "priceUnavailable": "No se pudo obtener el precio de {{asset}}. Inténtalo de nuevo en un momento.",
+      "needsBtcForChange": "Vender solo una parte de tus {{asset}} requiere {{sats}} sats de BTC para transportar los {{asset}} que conservas. Añade un poco de BTC o véndelos todos.",
       "failedWithdrawal": "No se pudo crear la orden de retiro"
     },
     "wallet": {

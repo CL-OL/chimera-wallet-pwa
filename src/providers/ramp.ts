@@ -165,6 +165,18 @@ export interface RampAssetsResponse {
 
 export const getRampAssets = (): Promise<RampAssetsResponse> => request('/assets')
 
+/**
+ * How many decimals ramp counts `asset` (a plain symbol: BTC, USDT) in, or
+ * undefined when ramp doesn't list it or doesn't say. Ramp matches a deposit to
+ * an order in base units at these decimals, so they must equal the asset's own.
+ */
+export const getRampAssetPrecision = async (asset: string): Promise<number | undefined> => {
+  const ticker = toArkadeTicker(asset)
+  const { from_assets } = await getRampAssets()
+  const precision = from_assets.find((a) => a.symbol === ticker)?.precision
+  return Number.isInteger(precision) ? precision : undefined
+}
+
 // ─── Limits ─────────────────────────────────────────────────────────────────
 
 // The minimum order and KYC threshold ramp enforces at order creation. They're

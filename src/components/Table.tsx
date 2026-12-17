@@ -12,7 +12,12 @@ import ExternalLinkIcon from '../icons/ExternalLink'
 export type TableLine = [string, string | undefined, JSX.Element?, (() => void)?]
 export type TableData = TableLine[]
 
-export default function Table({ data }: { data: TableData }) {
+/**
+ * `wrapValues` shows each value whole, wrapping if it must, instead of
+ * shortening it to "start...end". Use it for amounts and rates, which are
+ * wrong once cut; the default suits ids and addresses.
+ */
+export default function Table({ data, wrapValues = false }: { data: TableData; wrapValues?: boolean }) {
   const [focused, setFocused] = useState(false)
 
   const { toast } = useToast()
@@ -55,6 +60,24 @@ export default function Table({ data }: { data: TableData }) {
               onEscape={focusOnOuterShell}
               ariaLabel={ariaLabel(title, value)}
             >
+              {wrapValues ? (
+                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '.5rem' }}>
+                  {/* The label keeps its width; the value takes the rest and wraps. */}
+                  <div style={{ flex: '0 0 auto' }}>
+                    <FlexRow color='neutral-500'>
+                      {icon}
+                      <Text small thin>
+                        {title}
+                      </Text>
+                    </FlexRow>
+                  </div>
+                  <div style={{ flex: '0 1 auto', minWidth: 0 }}>
+                    <Text color='dark' copy={value} small bold right wrap testId={title}>
+                      {value}
+                    </Text>
+                  </div>
+                </div>
+              ) : (
               <FlexRow between>
                 <FlexRow color='neutral-500'>
                   {icon}
@@ -73,6 +96,7 @@ export default function Table({ data }: { data: TableData }) {
                   </Text>
                 </FlexRow>
               </FlexRow>
+              )}
             </Focusable>
           ),
         )}

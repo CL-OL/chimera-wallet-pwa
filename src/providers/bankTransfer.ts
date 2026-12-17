@@ -22,13 +22,11 @@ import * as ramp from './ramp'
 import type { RampOrder, RampBankDetails, RampOrderDirection, RampDestinationType, RampLimits } from './ramp'
 import type { BankCircuit, BankCurrency, BankData } from '../lib/bankTransferConfig'
 import { isArkAddress } from '../lib/address'
+import { getBankTransferProvider } from '../lib/bankTransferProvider'
 
 export type { RampOrder as BankOrder, RampBankDetails as BankDetails, RampLimits as BankProviderLimits }
 
-export type BankTransferProviderName = 'chimera' | 'ramp'
-
-export const getBankTransferProvider = (): BankTransferProviderName =>
-  import.meta.env.VITE_BANK_TRANSFER_PROVIDER === 'ramp' ? 'ramp' : 'chimera'
+export { getBankTransferProvider, type BankTransferProviderName } from '../lib/bankTransferProvider'
 
 // ─── Chimera OTC order → BankOrder adapter ─────────────────────────────────
 
@@ -153,10 +151,13 @@ export const createBankDeposit = async ({
 // ─── Withdrawal (crypto -> fiat) ────────────────────────────────────────────
 
 export interface CreateWithdrawInput {
-  asset: string // crypto ticker, e.g. BTC
+  asset: string // plain crypto symbol, e.g. BTC or USDT
   fiatCurrency: BankCurrency
   email: string
-  cryptoAmountSats: number
+  /** The amount in the asset's base units (sats for BTC). */
+  cryptoAmountBaseUnits: number
+  /** The asset's own decimals, as held in the wallet (8 for BTC). */
+  decimals: number
   circuit: BankCircuit
   bankData?: BankData
 }
@@ -168,21 +169,46 @@ export interface CreateWithdrawResult {
 
 // Exact, in plain notation: dividing would print small amounts as "1e-7",
 // which ramp rejects.
-const cryptoAmountToDecimalString = (sats: number, decimals = 8): string => {
-  const digits = String(sats).padStart(decimals + 1, '0')
+const cryptoAmountToDecimalString = (baseUnits: number, decimals: number): string => {
+  if (decimals === 0) return String(baseUnits)
+  const digits = String(baseUnits).padStart(decimals + 1, '0')
   return `${digits.slice(0, -decimals)}.${digits.slice(-decimals)}`
 }
+
+const BTC_DECIMALS = 8
 
 export const createBankWithdraw = async ({
   asset,
   fiatCurrency,
   email,
-  cryptoAmountSats,
+  cryptoAmountBaseUnits,
+  decimals,
   circuit,
   bankData,
 }: CreateWithdrawInput): Promise<CreateWithdrawResult> => {
+  if (!Number.isSafeInteger(cryptoAmountBaseUnits) || cryptoAmountBaseUnits <= 0) {
+    throw new Error(`Invalid withdrawal amount (${cryptoAmountBaseUnits} base units of ${asset})`)
+  }
+  const isBtc = asset.toUpperCase() === 'BTC'
+  if (isBtc && decimals !== BTC_DECIMALS) throw new Error(`BTC has ${BTC_DECIMALS} decimals, not ${decimals}`)
+
   if (getBankTransferProvider() === 'ramp') {
-    const cryptoAmount = cryptoAmountToDecimalString(cryptoAmountSats)
+    // Ramp credits a deposit only when it equals the order's amount in base
+    // units at ramp's decimals for the asset. If those differed from the
+    // asset's own, the wallet would pay an amount ramp never credits. BTC's are
+    // fixed by the protocol; any other asset's are checked before the order
+    // exists.
+    if (!isBtc) {
+      const rampDecimals = await ramp.getRampAssetPrecision(asset)
+      if (rampDecimals !== decimals) {
+        throw new Error(
+          rampDecimals === undefined
+            ? `Ramp doesn't support selling ${asset}. Nothing was sent.`
+            : `Ramp counts ${asset} in ${rampDecimals} decimals, the wallet in ${decimals}. Nothing was sent.`,
+        )
+      }
+    }
+    const cryptoAmount = cryptoAmountToDecimalString(cryptoAmountBaseUnits, decimals)
     const base = { asset, fiat_currency: fiatCurrency, email, crypto_amount: cryptoAmount, origin: 'app' as const }
 
     if (circuit === 'sepa') {
@@ -222,9 +248,12 @@ export const createBankWithdraw = async ({
     return { order, depositCryptoAddress: getRampDepositAddress(deposit_crypto_address) }
   }
 
+  // The legacy API only takes BTC withdrawals (lib/assets.ts offers no other
+  // asset for selling on this provider).
+  if (!isBtc) throw new Error(`The bank transfer provider can't sell ${asset}. Nothing was sent.`)
   const response = await chimera.createBankWithdraw({
     email,
-    fromAmount: cryptoAmountSats,
+    fromAmount: cryptoAmountBaseUnits,
     fromAsset: `${asset}-ARK`,
     toAsset: fiatCurrency,
     circuit,

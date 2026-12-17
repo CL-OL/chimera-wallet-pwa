@@ -87,7 +87,7 @@ const isMethod = (choice: string): choice is TransferMethod =>
 export function useReceiveNetworks(assetSymbol: string) {
   const { t } = useTranslation()
   const names = useNetworkNames(assetSymbol)
-  const bank = assetSupportsBankTransfer(assetSymbol)
+  const bank = assetSupportsBankTransfer(assetSymbol, 'buy')
   const isBitcoin = assetSymbol === ASSETS.BTC.symbol
 
   const choices: SendNetworkChoice[] = isBitcoin

@@ -14,7 +14,8 @@ import {
   type BankOrder,
 } from '../providers/bankTransfer'
 import { decodeArkAddress } from './address'
-import { sendOffChain } from './asp'
+import { sendAssets, sendOffChain } from './asp'
+import { getWrappedAssetId } from './assets'
 import { addOrderToHistory } from './bankOrderHistory'
 import type { BankCircuit, BankCurrency, BankData } from './bankTransferConfig'
 import {
@@ -34,8 +35,11 @@ const COMPANY_WALLET = import.meta.env.VITE_BANK_WITHDRAW_WALLET as string
 // Ramp keeps the `crypto_amount` of its open off-ramp orders unique per asset,
 // so one order's deposit can't be claimed by another. When the requested
 // amount is taken it lowers the order's amount by a few base units — never by
-// more than this — and only credits a deposit of exactly the order's amount.
-const RAMP_MAX_AMOUNT_ADJUSTMENT_SATS = 1000
+// more than this, whatever the asset (1000 sats, or 0.001 USDT) — and only
+// credits a deposit of exactly the order's amount.
+const RAMP_MAX_AMOUNT_ADJUSTMENT_UNITS = 1000
+
+const BTC_DECIMALS = 8
 
 const TERMINAL_STATUSES = ['COMPLETED', 'FAILED', 'REJECTED', 'EXPIRED', 'REFUNDED']
 
@@ -52,38 +56,46 @@ export class WithdrawalWalletNotConfiguredError extends Error {
 }
 
 /**
- * A decimal BTC amount string ("0.00012345") as integer sats, without going
- * through floats. Undefined unless it's a plain non-negative decimal with no
- * non-zero digits past the 8th decimal that fits a safe integer.
+ * A decimal amount string ("0.00012345") as integer base units at `decimals`,
+ * without going through floats. Undefined unless it's a plain non-negative
+ * decimal with no non-zero digits past `decimals` that fits a safe integer.
  */
-export const btcAmountToSats = (amount: string | null | undefined): number | undefined => {
+export const decimalAmountToBaseUnits = (amount: string | null | undefined, decimals: number): number | undefined => {
   const match = /^(\d+)(?:\.(\d+))?$/.exec(amount?.trim() ?? '')
   if (!match) return
   const [, whole, fraction = ''] = match
-  if (/[^0]/.test(fraction.slice(8))) return
-  const sats = Number(`${whole}${fraction.slice(0, 8).padEnd(8, '0')}`)
-  return Number.isSafeInteger(sats) ? sats : undefined
+  if (/[^0]/.test(fraction.slice(decimals))) return
+  const units = Number(`${whole}${fraction.slice(0, decimals).padEnd(decimals, '0')}`)
+  return Number.isSafeInteger(units) ? units : undefined
 }
 
+/** A decimal BTC amount string as integer sats (see decimalAmountToBaseUnits). */
+export const btcAmountToSats = (amount: string | null | undefined): number | undefined =>
+  decimalAmountToBaseUnits(amount, BTC_DECIMALS)
+
 /**
- * The amount ramp will credit for `order`, checked against the `requestedSats`
- * it was created with. Throws, before anything is paid, unless it's within
- * ramp's documented adjustment.
+ * The amount ramp will credit for `order`, in base units, checked against the
+ * `requested` amount it was created with. Throws, before anything is paid,
+ * unless it's an off-ramp order for `asset` within ramp's documented
+ * adjustment.
  */
-const rampFundingSats = (order: BankOrder, requestedSats: number): number => {
+const rampFundingAmount = (order: BankOrder, asset: string, requested: number, decimals: number): number => {
   if (order.direction !== 'offramp') {
     throw new Error(`Ramp returned a ${order.direction} order ${order.id} for a withdrawal. Nothing was sent.`)
   }
-  const sats = btcAmountToSats(order.crypto_amount)
-  if (sats === undefined || sats <= 0) {
+  if (order.asset && order.asset.toUpperCase() !== asset.toUpperCase()) {
+    throw new Error(`Ramp returned a ${order.asset} order ${order.id} for a ${asset} withdrawal. Nothing was sent.`)
+  }
+  const units = decimalAmountToBaseUnits(order.crypto_amount, decimals)
+  if (units === undefined || units <= 0) {
     throw new Error(`Ramp returned an invalid amount (${order.crypto_amount}) for order ${order.id}. Nothing was sent.`)
   }
-  if (sats > requestedSats || sats < requestedSats - RAMP_MAX_AMOUNT_ADJUSTMENT_SATS) {
+  if (units > requested || units < requested - RAMP_MAX_AMOUNT_ADJUSTMENT_UNITS) {
     throw new Error(
-      `Ramp asked for ${sats} sats on order ${order.id} instead of the ${requestedSats} requested. Nothing was sent.`,
+      `Ramp asked for ${order.crypto_amount} ${asset} on order ${order.id}, which doesn't match the amount requested. Nothing was sent.`,
     )
   }
-  return sats
+  return units
 }
 
 // Logging writes to localStorage too, so it can itself throw (quota, corrupt
@@ -192,11 +204,15 @@ export interface FundBankWithdrawalInput {
   svcWallet: IWallet
   /** The connected Ark server's signer pubkey (aspInfo.signerPubkey). */
   signerPubkey: string
+  /** The plain symbol of the asset sold: BTC, or an Arkade asset such as USDT. */
   asset: string
+  /** The asset's decimals as held in the wallet (8 for BTC). */
+  decimals: number
   currency: BankCurrency
   circuit: BankCircuit
   bankData?: BankData
-  amountSats: number
+  /** The amount to sell, in the asset's base units (sats for BTC). */
+  amount: number
   email: string
   /** Called once the order exists, before any funds move. */
   onOrderCreated?: (order: BankOrder) => void
@@ -205,9 +221,10 @@ export interface FundBankWithdrawalInput {
 }
 
 /**
- * Create the withdrawal order and fund it: with `amountSats` on the legacy
+ * Create the withdrawal order and fund it: with `amount` on the legacy
  * provider, with the order's own amount on ramp (which may be slightly lower,
- * see RAMP_MAX_AMOUNT_ADJUSTMENT_SATS).
+ * see RAMP_MAX_AMOUNT_ADJUSTMENT_UNITS). BTC is paid as plain sats, any other
+ * asset as an Arkade asset transfer of its wrapped asset id.
  * Throws if the order can't be created or the payment fails; the pending slot
  * then still records the attempt so it can't be silently started twice.
  * Returns the order as the provider last reported it.
@@ -216,10 +233,11 @@ export const fundBankWithdrawal = async ({
   svcWallet,
   signerPubkey,
   asset,
+  decimals,
   currency,
   circuit,
   bankData,
-  amountSats,
+  amount,
   email,
   onOrderCreated,
   onFunding,
@@ -229,11 +247,18 @@ export const fundBankWithdrawal = async ({
   // before registering an order that could never be funded.
   if (provider === 'chimera' && !COMPANY_WALLET) throw new WithdrawalWalletNotConfiguredError()
 
+  // Anything but BTC is paid as an Arkade asset: without its id the order
+  // could never be funded, so fail before registering it.
+  const isBtc = asset.toUpperCase() === 'BTC'
+  const assetId = isBtc ? undefined : getWrappedAssetId(asset)
+  if (!isBtc && !assetId) throw new Error(`${asset} is not configured in this wallet. Nothing was sent.`)
+
   const { order, depositCryptoAddress } = await createBankWithdraw({
     asset,
     fiatCurrency: currency,
     email,
-    cryptoAmountSats: amountSats,
+    cryptoAmountBaseUnits: amount,
+    decimals,
     circuit,
     bankData,
   })
@@ -247,18 +272,21 @@ export const fundBankWithdrawal = async ({
   }
 
   // Ramp credits only a payment of exactly the order's amount
-  const fundingSats = provider === 'ramp' ? rampFundingSats(order, amountSats) : amountSats
+  const fundingAmount = provider === 'ramp' ? rampFundingAmount(order, asset, amount, decimals) : amount
 
   onOrderCreated?.(order)
   addOrderToHistory(order, 'send', circuit)
 
-  savePendingBankWithdrawal({ order, fundingAddress, amountSats: fundingSats, fundingState: 'funding' })
+  const attempt = { order, fundingAddress, asset, amount: fundingAmount }
+  savePendingBankWithdrawal({ ...attempt, fundingState: 'funding' })
   onFunding?.()
-  const txid = await sendOffChain(svcWallet, fundingSats, fundingAddress)
+  const txid = assetId
+    ? await sendAssets(svcWallet, fundingAddress, [{ assetId, amount: BigInt(fundingAmount) }])
+    : await sendOffChain(svcWallet, fundingAmount, fundingAddress)
   // Listed before reporting, so the txid survives a failed report and the
   // pending slot being reused by the next withdrawal.
   addUnreportedBankDeposit(order.id, txid)
-  savePendingBankWithdrawal({ order, fundingAddress, amountSats: fundingSats, fundingState: 'funded', txid })
+  savePendingBankWithdrawal({ ...attempt, fundingState: 'funded', txid })
   const credited = await reportFunding(order.id, txid)
 
   return credited ?? order

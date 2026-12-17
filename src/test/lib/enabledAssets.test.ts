@@ -51,7 +51,7 @@ describe('parseEnabledAssets', () => {
 
 describe('ASSET_LIST from the environment', () => {
   it('reflects VITE_ENABLED_ASSETS for this build', () => {
-    // vitest.config.ts sets BTC,CEXT — production's set.
+    // vitest.config.ts sets BTC,CEXT.
     expect(ASSET_LIST.map((a) => a.symbol)).toEqual(['BTC', 'CEXT'])
   })
 })
@@ -65,7 +65,7 @@ describe('deployed env files', () => {
   })
 
   it('production offers only the launched assets', () => {
-    expect(symbolsOf(valueOf('.env.production'))).toEqual(['BTC', 'CEXT'])
+    expect(symbolsOf(valueOf('.env.production'))).toEqual(['BTC', 'USDT', 'ETH', 'TRX', 'POL', 'CEXT'])
   })
 
   it('names no unknown symbol in either file', () => {

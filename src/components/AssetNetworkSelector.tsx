@@ -7,6 +7,7 @@ import { requireNetworkConfig } from '../lib/networks'
 import { getSourceChains, requireSourceChain, type SourceChainId } from '../lib/sourceChains'
 import { assetSupportsBankTransfer } from '../lib/assets'
 import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 
 // A network choice is either one of the base transfer methods (Arkade / bank)
 // or a native source chain handled by the Arkade Wrap bridge.
@@ -23,9 +24,10 @@ const ChainIcon = ({ src, size = 24 }: { src: string; size?: number }) => (
   <img src={src} alt='' width={size} height={size} style={{ display: 'block', borderRadius: '50%' }} />
 )
 
-const buildOptions = (assetSymbol: string, mode: 'receive' | 'send'): Option[] => {
+// Plain functions, so they take `t` from the component: calling useTranslation
+// in them made the hook count depend on whether a network was selected.
+const buildOptions = (assetSymbol: string, mode: 'receive' | 'send', t: TFunction): Option[] => {
   const bank = requireNetworkConfig(TRANSFER_METHOD.bank)
-  const{t} = useTranslation()
   const options: Option[] = [
     {
       id: TRANSFER_METHOD.ark,
@@ -43,7 +45,7 @@ const buildOptions = (assetSymbol: string, mode: 'receive' | 'send'): Option[] =
       icon: <ChainIcon src={chain.icon} />,
     })
   }
-  if (assetSupportsBankTransfer(assetSymbol)) {
+  if (assetSupportsBankTransfer(assetSymbol, mode === 'receive' ? 'buy' : 'sell')) {
     options.push({
       id: TRANSFER_METHOD.bank,
       label: t(bank.name),
@@ -54,14 +56,13 @@ const buildOptions = (assetSymbol: string, mode: 'receive' | 'send'): Option[] =
   return options
 }
 
-const labelFor = (id: string): { label: string; description?: string; icon: React.ReactNode } => {
-  const {t} = useTranslation()
+const labelFor = (id: string, t: TFunction): { label: string; description?: string; icon: React.ReactNode } => {
   if (id === TRANSFER_METHOD.ark) {
     return { label: 'Arkade', description: t('components.assetNet.arkNet') , icon: <NetworkIcon network={TRANSFER_METHOD.ark} size={40} /> }
   }
   if (id === TRANSFER_METHOD.bank) {
     const bank = requireNetworkConfig(TRANSFER_METHOD.bank)
-    return { label: bank.name, description: bank.description, icon: <NetworkIcon network={TRANSFER_METHOD.bank} size={40} /> }
+    return { label: t(bank.name), description: t(bank.description), icon: <NetworkIcon network={TRANSFER_METHOD.bank} size={40} /> }
   }
   const chain = requireSourceChain(id as SourceChainId)
   return { label: chain.name, description: chain.name, icon: <ChainIcon src={chain.icon} size={40} /> }
@@ -91,9 +92,9 @@ export default function AssetNetworkSelector({
   const [internalIsOpen, setInternalIsOpen] = useState(false)
   const isOpen = externalIsOpen !== undefined ? externalIsOpen : internalIsOpen
   const setIsOpen = externalSetIsOpen || setInternalIsOpen
-  const options = buildOptions(assetSymbol, mode)
-  const current = selected ? labelFor(selected) : undefined
-  const {t} = useTranslation()
+  const { t } = useTranslation()
+  const options = buildOptions(assetSymbol, mode, t)
+  const current = selected ? labelFor(selected, t) : undefined
 
   return (
     <>

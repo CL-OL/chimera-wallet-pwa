@@ -142,7 +142,7 @@ export function useSendNetworks(assetSymbol: string, unwrapAllowed = true) {
   const { t } = useTranslation()
   const names = useNetworkNames(assetSymbol)
   const chains = unwrapAllowed ? getSourceChains(assetSymbol, 'unwrap') : []
-  const bank = assetSupportsBankTransfer(assetSymbol)
+  const bank = assetSupportsBankTransfer(assetSymbol, 'sell')
   const usesChains = chains.length > 0
 
   const choices: SendNetworkChoice[] = usesChains
