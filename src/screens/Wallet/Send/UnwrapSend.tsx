@@ -99,12 +99,7 @@ export default function UnwrapSend() {
     txid || quote?.deposit_tx_hash || (quote && quote.status !== 'pending' && quote.status !== 'expired'),
   )
   const receiverSet = unwrapSendInfo?.receiver
-  const needsQuote =
-    step === 'amount' &&
-    !depositStarted &&
-    !sending &&
-    Boolean(receiverSet) &&
-    (!quote || quote.status === 'expired')
+  const needsQuote = !depositStarted && !sending && Boolean(receiverSet) && (!quote || quote.status === 'expired')
   const awaitingQuote = needsQuote && quoteRequest !== 'failed'
 
   const assetSymbol = unwrapSendInfo?.assetSymbol ?? 'BTC'
@@ -129,24 +124,6 @@ export default function UnwrapSend() {
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [receiver, unwrapSendInfo?.chainId])
-
-  useEffect(() => {
-    if (!svcWallet || sender) return
-    let active = true
-    getReceivingAddresses(svcWallet)
-      .then(({ offchainAddr }) => {
-        if (!active) return
-        setUnwrapSendInfo((prev) => (prev ? { ...prev, sender: offchainAddr } : prev))
-      })
-      .catch((err) => {
-        if (!active) return
-        consoleError(err, 'error getting ark address')
-        setError(extractError(err))
-      })
-    return () => {
-      active = false
-    }
-  }, [svcWallet, sender, setUnwrapSendInfo])
 
   // The minimum unwrap amount only comes with a quote, so reserve one as soon as
   // the destination is set. handleSend still refreshes it before funding.
@@ -417,7 +394,6 @@ export default function UnwrapSend() {
     sending ||
     awaitingQuote ||
     !svcWallet ||
-    !sender ||
     !assetId ||
     !receiverSet ||
     amount <= BigInt(0) ||

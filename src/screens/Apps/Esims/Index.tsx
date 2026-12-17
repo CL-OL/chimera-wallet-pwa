@@ -7,8 +7,8 @@ import { FiatContext } from '../../../providers/fiat'
 import { getEsimSettings, type EsimAsset, type EsimSettings } from '../../../providers/ramp'
 import {
   createEsimOrder,
-  esimAmountUnits,
   esimState,
+  formatEsimAmount,
   getStoredEsims,
   onEsimsChange,
   openEsimLink,
@@ -43,15 +43,6 @@ type View = { name: 'list' } | { name: 'buy' } | { name: 'order'; token: string 
 
 const ASSET_LABELS: Record<EsimAsset, string> = { 'ARK-BTC': 'Bitcoin', 'USDT-CX': 'USDT' }
 const DECIMALS: Record<EsimAsset, number> = { 'ARK-BTC': 8, 'USDT-CX': 6 }
-
-const formatAmount = (esim: StoredEsim): string => {
-  const units = esimAmountUnits(esim)
-  if (esim.asset === 'ARK-BTC') return `${units.toLocaleString()} sats`
-  const decimals = DECIMALS[esim.asset]
-  const whole = units / BigInt(10) ** BigInt(decimals)
-  const fraction = (units % BigInt(10) ** BigInt(decimals)).toString().padStart(decimals, '0').replace(/0+$/, '')
-  return `${whole}${fraction ? `.${fraction}` : ''} USDT`
-}
 
 const formatDate = (ms: number) => new Date(ms).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
@@ -343,7 +334,7 @@ function EsimOrder({ esim, onBack }: { esim: StoredEsim; onBack: () => void }) {
             ) : null}
 
             {state === 'awaitingPayment' ? (
-              <Info color='blue' title={t('apps.esims.payTitle', { amount: formatAmount(esim) })}>
+              <Info color='blue' title={t('apps.esims.payTitle', { amount: formatEsimAmount(esim) })}>
                 <TextSecondary>
                   {t('apps.esims.payText', {
                     minutes: Math.floor((secondsLeft ?? 0) / 60),
@@ -406,7 +397,7 @@ function EsimOrder({ esim, onBack }: { esim: StoredEsim; onBack: () => void }) {
               </FlexRow>
               <FlexRow between>
                 <TextSecondary>{t('apps.esims.paid')}</TextSecondary>
-                <Text>{formatAmount(esim)}</Text>
+                <Text>{formatEsimAmount(esim)}</Text>
               </FlexRow>
             </FlexCol>
           </FlexCol>
@@ -425,7 +416,7 @@ function EsimOrder({ esim, onBack }: { esim: StoredEsim; onBack: () => void }) {
         ) : null}
         {state === 'awaitingPayment' ? (
           <Button
-            label={busy ? t('apps.esims.paying') : t('apps.esims.pay', { amount: formatAmount(esim) })}
+            label={busy ? t('apps.esims.paying') : t('apps.esims.pay', { amount: formatEsimAmount(esim) })}
             onClick={pay}
             disabled={busy || !svcWallet || secondsLeft === 0}
             loading={busy}

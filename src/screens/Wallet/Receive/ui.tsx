@@ -13,7 +13,7 @@ import AssetIcon from '../../../icons/AssetIcon'
 import { ASSETS, ASSET_LIST, assetSupportsBankTransfer, getDisplayTicker, getWrappedAssetId } from '../../../lib/assets'
 import { copyToClipboard } from '../../../lib/clipboard'
 import { prettyLongText } from '../../../lib/format'
-import { hapticLight, hapticSubtle } from '../../../lib/haptics'
+import { hapticSubtle } from '../../../lib/haptics'
 import { SEND_NETWORK_LIST } from '../../../lib/networks'
 import { getSourceChains, requireAssetChainOption, type SourceChainId } from '../../../lib/sourceChains'
 import { TRANSFER_METHOD, type TransferMethod } from '../../../lib/transferMethods'
@@ -131,7 +131,6 @@ export function useLeaveForReceiveNetwork() {
       chainId: choice as SourceChainId,
       ticker: option.ticker,
       receiver: arkAddress,
-      sender: '',
     })
     navigate(Pages.WrapReceive)
   }
@@ -228,71 +227,6 @@ export function DepositCard({ title, value, abbreviate, onShare }: DepositCardPr
       </div>
     </div>
   )
-}
-
-// ─── Arkade Wrap sender ─────────────────────────────────────────────────────
-
-interface SenderInputProps {
-  caption: string
-  value: string
-  placeholder: string
-  onChange: (value: string) => void
-  onScan: () => void
-}
-
-/** "Sender Input": the source-chain address the deposit will come from. */
-export function SenderInput({ caption, value, placeholder, onChange, onScan }: SenderInputProps) {
-  const { t } = useTranslation()
-  const paste = async () => {
-    hapticLight()
-    try {
-      onChange((await navigator.clipboard.readText()).trim())
-    } catch {
-      // clipboard unavailable or permission denied: the field stays editable
-    }
-  }
-  return (
-    <div className='v2-card v2-sender'>
-      <label className='v2-sender__field'>
-        <span className='v2-caption v2-caption--tight'>{caption}</span>
-        <input
-          type='text'
-          className='v2-input v2-sender__input'
-          value={value}
-          placeholder={placeholder}
-          onChange={(ev) => onChange(ev.currentTarget.value)}
-        />
-      </label>
-      <div className='v2-row'>
-        <CardButton icon='paste' label={t('components.receive.paste')} onClick={paste} />
-        <CardButton icon='scan-qr' label={t('apps.addressBook.scanQR')} onClick={onScan} />
-      </div>
-    </div>
-  )
-}
-
-/** "Sender Confirmed": the address the deposit is expected from, with Edit. */
-export function SenderConfirmed({ value, onEdit }: { value: string; onEdit?: () => void }) {
-  const { t } = useTranslation()
-  return (
-    <div className='v2-card v2-sender-confirmed'>
-      <ReceiveIcon name='check' box={18} />
-      <span className='v2-sender-confirmed__text'>
-        <span className='v2-caption v2-caption--tight'>{t('common.general.from')}</span>
-        <span className='v2-sender-confirmed__value'>{headline(value)}</span>
-      </span>
-      {onEdit ? (
-        <button type='button' onClick={onEdit} className='v2-plain-button v2-link-button'>
-          {t('components.receive.edit')}
-        </button>
-      ) : null}
-    </div>
-  )
-}
-
-/** Plain helper copy under a card ("We use this address to recognise…"). */
-export function ReceiveHint({ text }: { text: string }) {
-  return <p className='v2-hint'>{text}</p>
 }
 
 // ─── Bank details ───────────────────────────────────────────────────────────

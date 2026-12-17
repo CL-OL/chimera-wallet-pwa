@@ -14,11 +14,7 @@ import Padded from '../../../components/Padded'
 import Button from '../../../components/Button'
 import ButtonsOnBottom from '../../../components/ButtonsOnBottom'
 import ErrorMessage from '../../../components/Error'
-import InfoContainer from '../../../components/InfoContainer'
-import { InfoLine } from '../../../components/Info'
-import ReceiveAddress from '../../../components/ReceiveAddress'
 import Loading from '../../../components/Loading'
-import Scanner from '../../../components/Scanner'
 import Success from '../../../components/Success'
 import Text from '../../../components/Text'
 import AssetIcon from '../../../icons/AssetIcon'
@@ -42,9 +38,6 @@ import {
 } from '../../../lib/arkadeWrap'
 import { getWrapDeposit, saveWrapDeposit, subscribeWrapDeposits } from '../../../lib/wrapDeposits'
 import { useTranslation } from 'react-i18next'
-
-// Quote creation isn't idempotent. A remount of the same flow must reuse its request.
-const quoteRequests = new WeakMap<WrapRecvInfo, Promise<WrapQuote>>()
 import {
   NetworkLogo,
   OptionSheet,
@@ -53,16 +46,10 @@ import {
   networkLogoFor,
   type SendInfoLine,
 } from '../Send/ui'
-import {
-  DepositCard,
-  ReceiveHint,
-  SelectorField,
-  SenderConfirmed,
-  SenderInput,
-  receiveAssetOptions,
-  useLeaveForReceiveNetwork,
-  useReceiveNetworks,
-} from './ui'
+import { DepositCard, SelectorField, receiveAssetOptions, useLeaveForReceiveNetwork, useReceiveNetworks } from './ui'
+
+// Quote creation isn't idempotent. A remount of the same flow must reuse its request.
+const quoteRequests = new WeakMap<WrapRecvInfo, Promise<WrapQuote>>()
 
 const statusLabel = (status: WrapQuote['status']): string => {
   switch (status) {
@@ -91,7 +78,6 @@ export default function WrapReceive() {
   const tracked = useSyncExternalStore(subscribeWrapDeposits, () => getWrapDeposit(quoteId))
   const quote = tracked?.quote ?? wrapRecvInfo?.quote
   const [error, setError] = useState<string | null>(null)
-  const [scan, setScan] = useState(false)
   const [assetSheetOpen, setAssetSheetOpen] = useState(false)
   const [networkSheetOpen, setNetworkSheetOpen] = useState(false)
   const { options: networkOptions, labelFor: networkLabelFor } = useReceiveNetworks(wrapRecvInfo?.assetSymbol ?? '')
@@ -188,20 +174,6 @@ export default function WrapReceive() {
     )
   }
 
-  if (scan) {
-    return (
-      <Scanner
-        close={() => setScan(false)}
-        label={t('common.notifications.wrapService.ownAddress', { name: chain.name })}
-        onData={(data) => {
-          setSender(data)
-          setScan(false)
-        }}
-        onError={setError}
-      />
-    )
-  }
-
   const assetSymbol = wrapRecvInfo.assetSymbol
 
   // Another asset is received on the main receive screen
@@ -221,31 +193,32 @@ export default function WrapReceive() {
   // Another chain starts over on this screen; the old quote keeps being tracked
   const startOver = (chainId: SourceChainId) => {
     const option = requireAssetChainOption(assetSymbol, chainId, 'wrap')
-    setQuoteId(undefined)
-    setError('')
-    setWrapRecvInfo({ assetSymbol, chainId, ticker: option.ticker, receiver, sender: sender.trim() })
+    setError(null)
+    // A new flow without a quote: the reservation effect reserves its address
+    setWrapRecvInfo({ assetSymbol, chainId, ticker: option.ticker, receiver: wrapRecvInfo.receiver })
   }
 
   const handleNetworkSelect = (choice: string) => {
     if (choice === wrapRecvInfo.chainId) return
     const isMethod = (Object.values(TRANSFER_METHOD) as string[]).includes(choice)
     if (isMethod) {
-      leaveForNetwork(choice as Parameters<typeof leaveForNetwork>[0], assetSymbol, receiver)
+      leaveForNetwork(choice as Parameters<typeof leaveForNetwork>[0], assetSymbol, wrapRecvInfo.receiver)
       return
     }
     startOver(choice as SourceChainId)
   }
 
-  // The sender can still change while nothing has been deposited
-  const canEditSender = quote?.status === 'pending' && !quote.amount
-
   const quoteLines: SendInfoLine[] = quote
     ? [
         { icon: 'info', text: t(statusLabel(quote.status)) },
-        {
-          icon: 'info',
-          text: t('common.notifications.wrapService.expiry', { ticker: wrapRecvInfo.ticker, name: chain.name }),
-        },
+        ...(quote.status === 'pending'
+          ? [
+              {
+                icon: 'info' as const,
+                text: t('common.notifications.wrapService.expiry', { ticker: wrapRecvInfo.ticker, name: chain.name }),
+              },
+            ]
+          : []),
         ...(minAmount > BigInt(0)
           ? [
               {
@@ -314,8 +287,6 @@ export default function WrapReceive() {
       ]
     : []
 
-  const canReserve = Boolean(sender) && !loading
-
   return (
     <>
       <Header text='' back={goBack} />
@@ -345,77 +316,13 @@ export default function WrapReceive() {
             ) : null}
             {quote ? (
               <>
-                <InfoContainer>
-                  <InfoLine compact text={t(statusLabel(quote.status))} />
-                  {quote.status === 'pending' ? (
-                    <InfoLine
-                      compact
-                      color='orange'
-                      text={t('common.notifications.wrapService.expiry', {ticker: wrapRecvInfo.ticker, name: chain.name})}
-                    />
-                  ) : null}
-                  {minAmount > BigInt(0) ? (
-                    <InfoLine
-                      compact
-                      text={t('common.notifications.wrapService.minAmount', {
-                        amount: prettyMinAmount(minAmount, precision),
-                        ticker: wrapRecvInfo.ticker,
-                      })}
-                    />
-                  ) : null}
-                  {quote.amount ? (
-                    <InfoLine compact text={t('common.notifications.wrapService.depositDetected', {amount: prettyQuoteAmount(quote.amount, precision), ticker: wrapRecvInfo.ticker})} />
-                  ) : null}
-                  {remainingAmount > BigInt(0) && !isTerminalWrapStatus(quote.status) ? (
-                    <InfoLine
-                      compact
-                      color='orange'
-                      text={t('common.notifications.wrapService.remaining', {
-                        amount: prettyMinAmount(remainingAmount, precision),
-                        ticker: wrapRecvInfo.ticker,
-                      })}
-                    />
-                  ) : null}
-                  <InfoLine
-                    compact
-                    text={
-                      quote.fee_amount
-                        ? t('common.notifications.wrapService.serviceFee', {
-                            rate: SERVICE_FEE_PERCENT,
-                            amount: prettyQuoteAmount(quote.fee_amount, precision),
-                            ticker: wrapRecvInfo.ticker,
-                          })
-                        : t('common.notifications.wrapService.feeRate', { rate: SERVICE_FEE_PERCENT })
-                    }
+                {/* The address only takes deposits while the quote is open */}
+                {quote.status === 'pending' ? (
+                  <DepositCard
+                    title={t('components.receive.sendToAddress', { ticker: wrapRecvInfo.ticker })}
+                    value={quote.treasury}
                   />
-                  {quote.network_fee_amount ? (
-                    <InfoLine
-                      compact
-                      text={t('common.notifications.wrapService.networkFee', {
-                        amount: prettyAssetAmount(quoteBaseUnits(quote.network_fee_amount), precision),
-                        ticker: wrapRecvInfo.ticker,
-                      })}
-                    />
-                  ) : null}
-                  {quote.payout_amount ? (
-                    <InfoLine
-                      compact
-                      text={t('common.notifications.wrapService.payout', {
-                        amount: prettyQuoteAmount(quote.payout_amount, precision),
-                        ticker: wrapRecvInfo.ticker,
-                      })}
-                    />
-                  ) : null}
-                </InfoContainer>
-                {quote.status === 'pending' ? <ReceiveAddress value={quote.treasury} /> : null}
-                <SenderConfirmed
-                  value={quote.sender ?? wrapRecvInfo.sender}
-                  onEdit={canEditSender ? () => startOver(wrapRecvInfo.chainId) : undefined}
-                />
-                <DepositCard
-                  title={t('components.receive.sendToAddress', { ticker: wrapRecvInfo.ticker })}
-                  value={quote.treasury}
-                />
+                ) : null}
                 <SendInfoBox lines={quoteLines} />
               </>
             ) : null}
@@ -425,12 +332,29 @@ export default function WrapReceive() {
       {quote || error !== null ? (
         <ButtonsOnBottom>
           {quote ? (
-            <Button label={t('common.general.done')} onClick={() => navigate(Pages.Wallet)} secondary />
+            <Button label={t('common.general.done')} onClick={() => navigate(Pages.Wallet)} {...CONFIRM_BUTTON_PROPS} />
           ) : (
-            <Button label={t('components.bootErr.retry')} onClick={() => setError(null)} />
+            <Button label={t('components.bootErr.retry')} onClick={() => setError(null)} {...CONFIRM_BUTTON_PROPS} />
           )}
         </ButtonsOnBottom>
       ) : null}
+      <OptionSheet
+        isOpen={assetSheetOpen}
+        onClose={() => setAssetSheetOpen(false)}
+        onSelect={handleAssetSelect}
+        options={receiveAssetOptions()}
+        selected={assetSymbol}
+        title={t('components.assetNet.selectAsset')}
+        searchable
+      />
+      <OptionSheet
+        isOpen={networkSheetOpen}
+        onClose={() => setNetworkSheetOpen(false)}
+        onSelect={handleNetworkSelect}
+        options={networkOptions}
+        selected={wrapRecvInfo.chainId}
+        title={t('components.receive.selectNetwork')}
+      />
     </>
   )
 }

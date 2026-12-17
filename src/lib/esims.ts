@@ -180,6 +180,21 @@ export const esimAmountUnits = (esim: Pick<StoredEsim, 'asset' | 'cryptoAmount'>
   return units
 }
 
+const TICKERS: Record<EsimAsset, string> = { 'ARK-BTC': 'BTC', 'USDT-CX': 'USDT' }
+
+/**
+ * The exact amount an order asks for, in whole units with its ticker: BTC,
+ * never sats (Chimera shows users BTC). Every significant digit is kept, since
+ * the order must be paid to the base unit.
+ */
+export const formatEsimAmount = (esim: Pick<StoredEsim, 'asset' | 'cryptoAmount'>): string => {
+  const units = esimAmountUnits(esim)
+  const decimals = DECIMALS[esim.asset]
+  const base = BigInt(10) ** BigInt(decimals)
+  const fraction = (units % base).toString().padStart(decimals, '0').replace(/0+$/, '')
+  return `${units / base}${fraction ? `.${fraction}` : ''} ${TICKERS[esim.asset]}`
+}
+
 /** The Arkade asset id USDT-CX is paid with, or undefined for BTC. */
 const assetIdOf = (asset: EsimAsset): string | undefined => {
   if (asset === 'ARK-BTC') return undefined

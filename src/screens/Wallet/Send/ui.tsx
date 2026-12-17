@@ -374,7 +374,6 @@ export function useLeaveForNetwork() {
       assetSymbol,
       chainId: choice,
       ticker: option.ticker,
-      sender: '',
       receiver: option.chain.isValidAddress(pasted) ? pasted : '',
     })
     navigate(Pages.UnwrapSend)
