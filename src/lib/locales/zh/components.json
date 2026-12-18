@@ -1,0 +1,230 @@
+{
+  "carousel": {
+    "error": "useCarousel 必须用于 <Carousel /> 元素内。",
+    "previous": "上一张幻灯片",
+    "next": "下一张幻灯片"
+  },
+  "chart": {
+    "error": "useChart 必须使用在 <ChartContainer /> 中"
+  },
+  "command": {
+    "command": "命令面板",
+    "search": "查找要运行的命令……"
+  },
+  "pagination": {
+    "previous": "以前的",
+    "goPrev": "返回上一页",
+    "next": "下一个",
+    "goNext": "前往下一页",
+    "more": "更多页面"
+  },
+  "sidebar": {
+    "sidebar": "侧边栏",
+    "error": "useSidebar 必须在 SidebarProvider 中使用。",
+    "mobile": "显示移动侧边栏",
+    "toggle": "切换侧边栏"
+  },
+  "alert": {
+    "protectPass": "使用密码保护您的钱包"
+  },
+  "announcements": {
+    "intro": "隆重推出：",
+    "whatDo": "你可以这样做：",
+    "try": "试试 {{title}}",
+    "later": "也许以后",
+    "lendaMess": "以比特币作抵押进行贷款。2分钟内即可收到USDC或USDT。",
+    "chooseLoan": "选择贷款",
+    "chooseLoanDescr": "您可以从我们提供的贷款方案中选择您心仪的贷款期限，或者提交您自己的贷款申请。我们会为您找到最合适的方案。",
+    "lock": "锁定您的比特币",
+    "lockDescr": "将价值高于贷款金额的比特币锁定作为抵押。您的比特币安全无虞，同时您也能获得所需的现金。",
+    "rcv": "收到款项",
+    "rcvDescr": "立即通过您偏好的方式获得贷款：银行转账、稳定币（USDT/USDC）或 VISA 卡。",
+    "satoraMessage": "立即将比特币兑换成 USDC 或 USDT。",
+    "swapStable": "兑换成稳定币",
+    "swapDescr": "在以太坊和 Polygon 上将原生 $BTC 兑换为 $USDT 或 $USDC。",
+    "atomic": "无需信任的原子交换",
+    "atomicDescr": "交易开始时，双方都会将资金锁定在智能合约中。交易要么全部完成，要么双方都获得退款。",
+    "selfCust": "自行监护",
+    "selfCustDescr": "Satora 实行完全自助保管制。钥匙和硬币都由您自己保管。",
+    "nostrBack": "Nostr备份",
+    "nostrMsg": "备份到 Nostr。",
+    "backSett": "备份设置",
+    "backMsg": "请在 Nostr 上安全备份您的 Chimera 钱包设置。",
+    "secure": "安全的",
+    "secureMsg": "所有备份均经过加密，并安全地存储在 Nostr 网络上。"
+  },
+  "assetCard": {
+    "name": "资产名称"
+  },
+  "assetNet": {
+    "rcvArk": "直接在 Arcade 上接收",
+    "sendArk": "直接在 Arkade 上发送",
+    "depFrom": "来自 {{name}} 的存款",
+    "withdrawTo": "提现至 {{name}}",
+    "arkNet": "Arkade 网络",
+    "select": "选择网络",
+    "net": "网络",
+    "selectAsset": "选择资产",
+    "ass": "资产"
+  },
+  "balance": {
+    "wallet": "钱包余额"
+  },
+  "bankDet": {
+    "req": "必需的",
+    "iban": "国际银行账户",
+    "bicSwift": "BIC/SWIFT 代码",
+    "benef": "受益人",
+    "name": "银行名称",
+    "accNum": "帐号",
+    "routeNum": "路由号码",
+    "benefAdd": "受益人地址",
+    "bankAdd": "银行地址",
+    "refCode": "参考代码（必填）",
+    "refCodeLabel": "参考代码",
+    "mustIncl": "您必须在银行转账说明中注明此参考信息，以便正确处理转账。",
+    "change": "改变",
+    "selTrans": "选择转账方式",
+    "selCurr": "选择货币"
+  },
+  "bankVal": {
+    "kycReq": "需要进行 KYC 认证",
+    "val": "验证",
+    "complVer": "完整验证"
+  },
+  "bootErr": {
+    "retry": "重试",
+    "continue": "继续"
+  },
+  "checkList": {
+    "pass": "设置强密码："
+  },
+  "details": {
+    "addr": "地址",
+    "arkNote": "方舟笔记",
+    "inv": "发票",
+    "swapId": "交换ID",
+    "dest": "目的地",
+    "transId": "交易 ID",
+    "assId": "资产 ID",
+    "dir": "方向",
+    "ty": "类型",
+    "stat": "地位",
+    "when": "什么时候",
+    "date": "日期",
+    "exp": "到期日",
+    "am": "数量",
+    "netFee": "网络费用",
+    "total": "全部的"
+  },
+  "empty": {
+    "noAss": "目前尚无资产",
+    "import": "进口或铸造一个即可开始",
+    "noVirt": "暂无虚拟货币可供使用",
+    "genImp": "生成或导入代币以继续",
+    "noLogs": "没有可用日志",
+    "useApp": "开始使用该应用程序生成日志。",
+    "noSwap": "暂无交换",
+    "swapHist": "开始交换后，您的交换历史记录将显示在此处。",
+    "noTrans": "目前尚无交易记录",
+    "makeTrans": "完成交易即可开始。"
+  },
+  "errorBoundary": {
+    "somethingWrong": "出问题了",
+    "unexpError": "应用程序遇到意外错误",
+    "reloadPrompt": "请刷新页面继续",
+    "reload": "重新加载"
+  },
+  "expandAddr": {
+    "btc": "比特币地址",
+    "ark": "Arkade 地址",
+    "light": "闪电地址"
+  },
+  "installBanner": {
+    "addChimera": "将 CHIMERA 添加到您的主屏幕"
+  },
+  "needsPass": {
+    "passkeyNF": "此设备上找不到您的通行密钥。请使用您的助记词恢复您的钱包。",
+    "tryAgain": "再试一次",
+    "restorePhrase": "从密语中恢复",
+    "unlockBio": "使用生物识别技术解锁",
+    "insPass": "输入密码",
+    "pass": "密码",
+    "unlock": "解锁钱包",
+    "forgot": "忘记密码？使用私钥恢复",
+    "passkeyNFText": "未找到通行密钥",
+    "pkText": "此设备上找不到您的通行密钥。您需要使用助记词恢复您的钱包。",
+    "welcome": "欢迎回来",
+    "unlockPk": "使用密码解锁以继续",
+    "passkeyMismatch": "该通行密钥与此钱包不匹配。"
+  },
+  "newPass": {
+    "passwordMatch": "密码必须匹配",
+    "save": "保存密码",
+    "charMin": "至少 8 个字符",
+    "num": "包含至少 1 个数字",
+    "special": "包含至少 1 个特殊字符",
+    "pass": "密码",
+    "confirm": "确认密码"
+  },
+  "onboarding": {
+    "takeBack": "重新掌控你的财务"
+  },
+  "pillNav": {
+    "card": "卡片",
+    "trade": "贸易",
+    "apps": "应用",
+    "settings": "设置"
+  },
+  "reminder": {
+    "googleCal": "Google 日历",
+    "appleCal": "苹果日历",
+    "outlook": "前景"
+  },
+  "scanner": {
+    "camera": "相机不可用",
+    "cancel": "取消"
+  },
+  "stakingBanner": {
+    "title": "准备好迎接奇美拉代币代币抽奖（TGE）吧！",
+    "descr": "锁定您的 CEXT，即可观看您的奖励随时间增长，年收益率高达 15%，直接以 CEXT 形式支付到您的钱包。",
+    "live": "现在直播！",
+    "launch": "即将推出",
+    "joinComm": "加入社区"
+  },
+  "assetTrust": {
+    "unverified": "未经证实",
+    "notice": "该资产不在 Chimera 的认证列表中。任何人都可以创建任意名称的代币，因此请务必向发送方或发行方确认资产 ID。",
+    "assetId": "资产 ID"
+  },
+  "note": {
+    "title": "笔记",
+    "add": "添加备注",
+    "edit": "编辑说明",
+    "save": "保存笔记",
+    "clear": "移除备注",
+    "txPlaceholder": "为该交易添加参考信息"
+  },
+  "send": {
+    "selectNetwork": "选择发送网络",
+    "search": "搜索",
+    "transferTime": "转移时间",
+    "feesAmount": "费用金额",
+    "step": "步骤 {{current}}/{{total}}"
+  },
+  "receive": {
+    "selectNetwork": "选择存款网络",
+    "sendToAddress": "向此地址发送 {{ticker}}",
+    "paste": "粘贴",
+    "edit": "编辑",
+    "senderHint": "我们将使用此地址来识别您的存款。您将在下一步中获得存款地址。"
+  },
+  "networkNames": {
+    "ark": "街机",
+    "arkSelected": "街机",
+    "nativeChain": "原生链",
+    "lightning": "闪电网络",
+    "bank": "银行转账",
+    "chain": "{{name}} 网络"
+  }
+}
