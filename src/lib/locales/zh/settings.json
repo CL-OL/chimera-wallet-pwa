@@ -1,0 +1,210 @@
+{
+  "about": {
+    "serverURL": "服务器 URL",
+    "serverPubkey": "服务器公钥",
+    "forfeitAddress": "没收地址",
+    "sessionDur": "会话时长",
+    "boardingDelay": "登机口延误",
+    "unilateralDelay": "单方面退出延迟",
+    "gitHash": "Git提交哈希"
+  },
+  "advanced": {
+    "advancedSettings": "高级设置",
+    "changePass": "更改密码",
+    "lockWallet": "锁钱包",
+    "deleteMnemonic": "删除助记符",
+    "highRisk": "高风险"
+  },
+  "backup": {
+    "nostrUpdate": "Nostr备份已更新",
+    "mnemonicWarning": "您的助记词用于备份您的钱包。请务必始终妥善保管，确保其安全。",
+    "pkWarning": "您的私钥用于备份您的钱包。请务必始终妥善保管并保密。",
+    "unlockPasskey": "使用您的密码解锁",
+    "enterPass": "请输入您的密码",
+    "keepSafeSecret": "妥善保管你的{{secret}}",
+    "noShare": "不要与任何人分享",
+    "loseNoRecover": "如果丢了就找不回来了。",
+    "eyesOnly": "仅供您个人阅读，请勿分享。",
+    "viewSecret": "查看 {{secret}}",
+    "enoughToRestore": "这足以恢复您的钱包。",
+    "phraseAccess": "您的助记词可用于访问您钱包中的所有内容。请勿与任何人分享。",
+    "pkAccess": "您的私钥可用于访问钱包中的所有内容。请勿与任何人分享。",
+    "enableNostr": "启用 Nostr 备份",
+    "nostrToggle": "开启或关闭 Nostr 备份"
+  },
+  "biometric": {
+    "bioAuth": "生物特征认证",
+    "bioAuthUnsupported": "此设备不支持生物识别认证。",
+    "useBio": "使用生物识别技术",
+    "disableWarn": "生物识别认证已启用。要关闭此功能，您需要选择一个密码来代替生物识别信息，这样您的钱包就会保持锁定状态。",
+    "choosePass": "选择一个密码来代替生物识别认证。从现在开始，您将使用该密码解锁您的钱包。",
+    "enableFingerFace": "启用指纹或面部识别功能即可解锁您的钱包。这将取代您当前的密码。",
+    "noContractFound": "未找到合同"
+  },
+  "delegates": {
+    "delegates": "代表们",
+    "whatIs": "什么是代表？",
+    "delegateDescr": "代理人是您指定的值得信赖的第三方，负责帮助确保您的 VTXO 安全可靠。",
+    "learnMore": "了解更多",
+    "renewal": "下次续订时间 {{time}}",
+    "noRenewal": "暂无续约计划",
+    "vtxoWarn": "代理人只能续订您的 VTXO，他们不能动用您的资金或控制您的钱包。",
+    "defaultArk": "使用默认的 Arkade 委托",
+    "defaultArkDescr": "使用 Arkade 的默认代理来管理续订",
+    "reloadWarn": "钱包将重新加载以应用更改。",
+    "unavailable": "此网络不支持委托功能"
+  },
+  "display": {
+    "displayPref": "显示偏好设置"
+  },
+  "fiat": {
+    "fiat": "菲亚特"
+  },
+  "general": {
+    "settingsOpt": "{{opt}} 设置",
+    "appSett": "应用设置"
+  },
+  "haptics": {
+    "haptics": "触觉",
+    "feedback": "触觉反馈",
+    "vibration": "按钮点击和交互时的振动"
+  },
+  "language": {
+    "appLang": "应用语言"
+  },
+  "lock": {
+    "noPass": "未定义密码或生物识别信息",
+    "lockWallet": "锁好你的钱包",
+    "lockReqs": "您需要设置密码或启用生物识别功能才能锁定。",
+    "lockBioWarn": "锁定后，您需要使用生物识别技术进行身份验证才能解锁。",
+    "lockPassWarn": "锁定后，您需要重新输入密码才能解锁。",
+    "setPass": "设置密码",
+    "lockWalletSimple": "锁钱包"
+  },
+  "logs": {
+    "logs": "日志",
+    "keyboardNav": "按下回车键即可使用键盘导航浏览日志。",
+    "logMessage": "于 {{time}} 记录消息 {{msg}}。按 Esc 键退出键盘导航。",
+    "exportCSV": "导出为 CSV 文件"
+  },
+  "menu": {
+    "verified": "已验证",
+    "pending": "待办的",
+    "unverified": "未经核实",
+    "kycVer": "KYC - 验证",
+    "knowledgeBase": "知识库",
+    "manage": "管理账户",
+    "addressBook": "地址簿",
+    "showPhrase": "显示秘密短语",
+    "currency": "货币",
+    "setNotifs": "设置通知",
+    "advancedSettings": "高级设置"
+  },
+  "notifications": {
+    "notifications": "通知",
+    "update": "当有更新可用或收到付款时，您将收到通知。如果系统询问，您需要授予权限。",
+    "unsupported": "您的浏览器不支持通知 API。如果您使用的是 iOS 设备，则需要“添加到主屏幕”，并且系统版本必须为 iOS 16.4 或更高版本。",
+    "allow": "允许通知"
+  },
+  "password": {
+    "passUnavailable": "密码不可用",
+    "bioAuth": "生物识别认证已启用。设置密码前，请先在“设置”>“生物识别认证”中将其禁用。",
+    "passRemoved": "密码已移除",
+    "passChanged": "密码已更改"
+  },
+  "reset": {
+    "removeSeed": "此操作会将您的助记词从该设备中永久移除。请务必小心：删除后，您将无法从 Chimera 钱包中找回您的密钥。",
+    "removeMnemonic": "点击“删除”按钮将删除此设备上的助记词。请务必备份！",
+    "deleteAccount": "我理解并删除我的账户",
+    "deleteMnemConf": "是的，删除助记符",
+    "cancel": "取消"
+  },
+  "server": {
+    "server": "服务器",
+    "serverURL": "服务器 URL",
+    "found": "服务器已找到",
+    "walletReset": "您的钱包将被重置。请务必先备份您的钱包。",
+    "connect": "连接到服务器"
+  },
+  "support": {
+    "support": "支持",
+    "custSupp": "客户支持",
+    "helpText": "如果您在使用钱包时遇到问题、需要报告错误或有任何疑问，我们的支持团队随时为您提供帮助。",
+    "secure": "安全聊天",
+    "secureText": "您的对话安全私密。聊天记录会跨会话保留。",
+    "bugRep": "错误报告",
+    "bugRepText": "请报告您遇到的任何问题或错误。为了更快地解决问题，请提供重现问题的步骤。",
+    "progress": "跟踪进度",
+    "progressText": "您的所有支持工单和对话记录均已保存。您可以随时查看过往对话。",
+    "openSupp": "开启支持聊天"
+  },
+  "verification": {
+    "enterEmail": "请输入您的电子邮件地址",
+    "enterEmailVerif": "请输入您的电子邮件地址以开始您的 KYC 验证。",
+    "idVerif": "身份验证",
+    "emailRegs": "您的邮箱已注册。请打开验证门户网站以完成或查看您的 KYC 状态。",
+    "emailReSub": "更改电子邮件地址需要您重新提交 KYC 验证。",
+    "resubKyc": "重新提交 KYC 信息",
+    "checkStat": "检查状态",
+    "r&a": "审核并接受",
+    "reviewText": "在向您发送验证邮件之前，请先查看并接受以下内容。",
+    "acceptPP": "接受隐私政策",
+    "agreed": "我已阅读并同意以下内容：",
+    "PP": "隐私政策",
+    "accTS": "接受服务条款",
+    "TS": "服务条款",
+    "sending": "正在发送...",
+    "proceed": "继续",
+    "resendIn": "稍后重发（{{sec}}）",
+    "resendLim": "已达到重发次数上限",
+    "resend": "重新发送电子邮件",
+    "verifTimeout": "验证超时",
+    "noClick": "两分钟内未检测到链接点击。请稍后再试。",
+    "tryAg": "重试",
+    "checkInb": "请查看您的收件箱",
+    "sentVerif": "我们已向<strong>{{email}}</strong>发送验证链接。请点击链接继续。",
+    "waiting": "等待验证……",
+    "idVerified": "您的身份已验证！",
+    "fullAccess": "您拥有所有功能的完整访问权限。",
+    "verifProgress": "核实进行中",
+    "docReview": "您的文件正在审核中，通常需要1-2个工作日。",
+    "idUnverified": "验证失败",
+    "unverifText": "很抱歉，我们无法验证您的身份。请使用有效证件重试。",
+    "troubleLoad": "加载验证信息时遇到问题？",
+    "iosIssue": "iOS 系统可能无法正常显示嵌入式内容。建议使用 Safari 浏览器打开以获得最佳体验。",
+    "veriffIssue": "身份验证无法在此处启动。在浏览器中打开通常可以解决此问题。",
+    "openBrowser": "在浏览器中打开"
+  },
+  "vtxo": {
+    "renewVC": "续订虚拟货币",
+    "belowDust": "低于粉尘限值",
+    "completeBoardRen": "完成登机手续并续签",
+    "renew": "更新",
+    "complBoard": "全部登船",
+    "settled": "定居",
+    "subdust": "亚尘埃",
+    "swept": "扫荡",
+    "unconfirmed": "未经证实",
+    "expSoon": "即将到期",
+    "vc": "虚拟货币",
+    "renewal": "下次续约",
+    "renewVCs": "正在更新您的虚拟货币。这可能需要几分钟时间。",
+    "renewing": "更新",
+    "coinsRenewdSucc": "代币已成功更新",
+    "VClist": "您的虚拟货币数量和有效期",
+    "utxoList": "您的登机UTXO，包括金额和到期日",
+    "nextren": "下次续订",
+    "firstExpt": "首个虚拟货币到期日：{{exp}}",
+    "autoRen": "虚拟货币到期后会自动续期。",
+    "marketFees": "在交易时段内结算可享受更低的费用。",
+    "nextHour": "下一个市场营业时间：{{st}} {{bool}}，持续 {{duration}}。",
+    "addRem": "添加提醒",
+    "vcRenewal": "虚拟货币续期"
+  },
+  "solvers": {
+    "custom": "风俗",
+    "customNote": "您自行添加的卡片未经 Chimera Wallet 验证。请仅添加来自您信任来源的卡片。",
+    "solver": "求解器",
+    "customSolverNotice": "此报价来自您添加的自定义求解器，未经 Chimera Wallet 验证。"
+  }
+}
