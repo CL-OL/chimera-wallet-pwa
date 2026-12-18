@@ -1,26 +1,36 @@
 {
   "wallet": {
-    "fetchCoins": "Récupération des pièces...",
+    "fetchCoins": "Récupération des cryptos...",
     "fetchTrans": "Récupération des transactions...",
     "updBal": "Mise à jour du solde...",
     "loadingMeta": "Chargement des métadonnées de l'actif...",
     "unableLoadWall": "Impossible de charger les données du portefeuille. Vérifiez votre connexion et réessayez.",
     "startWall": "Démarrage du portefeuille...",
     "migrateData": "Migration des données",
-    "retryConn": "Nouvelle tentative de connexion..."
+    "retryConn": "Tentative de reconnexion..."
   },
   "config": {
     "statement": "Relevé",
-    "stateDescr": "Consultez votre historique de transactions et vos relevés de compte",
+    "stateDescr": "Consultez votre historique des  transactions et vos relevés de compte.",
     "stateInfoTitle": "Votre aperçu financier",
-    "stateInfoDescr": "Accédez à des relevés détaillés de toutes vos transactions, soldes et activités de compte en un seul endroit.",
+    "stateInfoDescr": "Accédez au relevé détaillé  de l'ensemble  vos transactions, de vos  soldes et de l'activité de votre compte au même endroit.",
     "referral": "Parrainage",
-    "referralDescr": "Invitez des amis et gagnez des récompenses",
-    "referralInfoTitle": "Qu'est-ce que le programme de parrainage ?",
-    "referralInfoDescr": "Vous êtes au centre du programme, et les récompenses sont illimitées !\n\nGagnez 20 % de tous les frais générés par chaque ami qui s'inscrit avec votre lien — pour toujours.\nAucun plafond, aucune limite, aucune expiration ; seulement des récompenses continues. Plus vous partagez, plus vous gagnez. Prêt ?\n\nCopiez votre lien, faites passer le mot et laissez les récompenses s'accumuler !",
-    "giftCard": "Cartes-cadeaux",
-    "giftCardDescr": "Achetez et utilisez des cartes-cadeaux avec Bitcoin",
+    "referralDescr": "Invitez vos amis et gagnez des récompenses",
+    "referralInfoTitle": "Qu’est-ce que le programme de parrainage ?",
+    "referralInfoDescr": "Vous êtes au centre, et les récompenses sont infinies !\n\nGagnez 20 % de tous les  frais générés par chaque ami qui s'inscrit avec votre lien, à vie.\n\nAucun plafond, aucune limite, aucune  expiration : uniquement  des récompenses en  continu. Plus vous partagez, plus vous gagnez. Prêt ?\n\nCopiez votre lien, faites passer le mot et laissez les récompenses s'accumuler !",
+    "giftCard": "Cartes cadeaux",
+    "giftCardDescr": "Achetez et utilisez des cartes cadeaux avec du  Bitcoins",
     "cardReserve": "Réservation de carte",
     "cardReserveDescr": "Réservez votre carte de débit Chimera"
+  },
+  "transactions": {
+    "sentAss": "Envoi de {{ass}}",
+    "rcvAss": "Reçu {{ass}}",
+    "recent": "Transactions récentes",
+    "assets": "Actifs",
+    "confirmed": "Confirmée ",
+    "pending": "En attente",
+    "failed": "Échouée",
+    "copyAddr": "Copier {{title}}"
   }
 }
