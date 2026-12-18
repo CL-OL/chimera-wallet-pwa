@@ -1,0 +1,36 @@
+{
+  "wallet": {
+    "fetchCoins": "コインを取得中... ",
+    "fetchTrans": "取引履歴を取得中...",
+    "updBal": "残高を更新中...",
+    "loadingMeta": "アセットのメタデータを読み込み中... ",
+    "unableLoadWall": "ウォレットデータを読み込めませんでした。接続を確認して、もう一度お試しください。",
+    "startWall": "ウォレットを起動中...",
+    "migrateData": "データを移行中... ",
+    "retryConn": "再接続中... "
+  },
+  "config": {
+    "statement": "取引明細",
+    "stateDescr": "取引履歴と取引明細を確認できます",
+    "stateInfoTitle": "資産の概要",
+    "stateInfoDescr": "すべての取引、残高、アカウントアクティビティの詳細な明細に一か所でアクセスできます。",
+    "referral": "紹介",
+    "referralDescr": "友達を招待して報酬を獲得 ",
+    "referralInfoTitle": "紹介プログラムとは？",
+    "referralInfoDescr": "あなたが中心、報酬は無限大！\n\nあなたのリンクから登録した友人の全手数料の20%を、ずっと獲得できます。\n上限なし、制限なし、有効期限なし。報酬は途切れることなく続きます。シェアすればするほど、獲得できる報酬も増えます。準備はいいですか？\n\nリンクをコピーしてシェアし、報酬をどんどん受け取りましょう！",
+    "giftCard": "ギフトカード",
+    "giftCardDescr": "ビットコインでギフトカードを購入・引き換え",
+    "cardReserve": "カード予約",
+    "cardReserveDescr": "Chimeraデビットカードを予約"
+  },
+  "transactions": {
+    "sentAss": " {{ass}}を送信しました",
+    "rcvAss": " {{ass}}を受け取りました",
+    "recent": " 最近の取引",
+    "assets": " 資産",
+    "confirmed": "確認済み",
+    "pending": "保留中 ",
+    "failed": "失敗",
+    "copyAddr": " {{title}}をコピー"
+  }
+}

@@ -1,0 +1,203 @@
+{
+  "funds": {
+    "insufficient": "残高不足",
+    "insufficientExtra": "残高不足です。利用可能残高は {{balance}} BTC のみです。",
+    "insufficientFees": "手数料を支払うための残高が不足しています。"
+  },
+  "LNURL": {
+    "below": "金額がLNURLの最小制限を下回っています。",
+    "above": "金額がLNURLの最大制限を上回っています。",
+    "funds": "LNURLの支払いに必要な残高が不足しています。",
+    "fetch": "LNURLの条件を取得できませんでした。",
+    "address": "無効なアドレスまたはLNURLです。"
+  },
+  "satoshi": {
+    "minimum": "金額が1サトシ未満です。",
+    "minLimit": "金額が最小制限を下回っています。",
+    "maxLimit": "金額が最大制限を上回っています。",
+    "invoiceAmount": "インボイスに金額が指定されている必要があります。"
+  },
+  "network": {
+    "below": "金額がネットワーク手数料を下回っています。",
+    "tooLow": "金額が少なすぎるため、ネットワーク手数料を支払えません。"
+  },
+  "general": {
+    "server": "サーバーに接続できません。",
+    "missingAddress": "アドレスが入力されていません。",
+    "missingAsset": "資産の数量が入力されていません。",
+    "missingAmount": "金額が入力されていません。",
+    "missingAssetList": "資産リストが見つかりません。",
+    "missingTotal": "合計金額が入力されていません。",
+    "missingSats": "サトシの金額が入力されていません。"
+  },
+  "send": {
+    "unwrap": {
+      "belowMinimum": "最小アンラップ数量は {{amount}} {{ticker}} です。"
+    },
+    "bitcoin": {
+      "address": "選択した方法にはBitcoinアドレスが必要です。",
+      "type": "選択した方法には異なる種類のアドレスが必要です。",
+      "lnurl": "選択した方法はLNURLに対応していません。"
+    },
+    "arkade": {
+      "address": "選択した方法にはArkadeアドレスが必要です。",
+      "type": "選択した方法には異なる種類のアドレスが必要です。",
+      "server": "Arkadeサーバーに接続できません。",
+      "lnurl": "LNURLはArkade決済に対応していません。",
+      "addressReceiveLnurl": "LNURLから受け取ったArkadeアドレスが無効です。",
+      "assets": "資産はArkadeアドレスにのみ送信できます。",
+      "serverKeyMiss": "このArkadeアドレスは異なるネットワーク上のものです。お使いのウォレットと同じネットワークのアドレスを受取人に依頼してください。"
+    },
+    "lightning": {
+      "address": "選択した方法にはLightningインボイスアドレスが必要です。",
+      "type": "選択した方法には異なる種類のアドレスが必要です。"
+    },
+    "bank": {
+      "transfer": "銀行振込は「送金」セクションで管理されます。",
+      "ibanName": "IBANと口座名義人を入力してください。",
+      "bicSwift": "BIC/SWIFTコード、口座名義人、口座番号を入力してください。",
+      "accountRouting": "口座番号とルーティングナンバーを入力してください。",
+      "invalidTransfer": "無効な送金方法です。",
+      "insufficientBalance": "残高が不足しています。約{{required}} {{asset}}が必要ですが、現在の残高は{{balance}} {{asset}}です。",
+      "priceUnavailable": "{{asset}}の価格を取得できませんでした。しばらくしてからもう一度お試しください。",
+      "needsBtcForChange": "{{asset}}の一部のみを売却する場合、残りの{{asset}}を保持するために{{sats}} satsのBTCが必要です。少額のBTCを追加するか、すべて売却してください。",
+      "failedWithdrawal": "出金注文の作成に失敗しました。"
+    },
+    "wallet": {
+      "notReady": "ウォレットの準備ができていません。",
+      "notConfigured": "出金用ウォレットが設定されていません。"
+    },
+    "parsing": {
+      "bip21": "BIP21 URIを解析できませんでした。",
+      "recipientAddress": "受取人アドレスが無効です。",
+      "amountMismatch": "支払いリクエストに矛盾があります。金額がLightningインボイスと一致しません。受取人に新しいリクエストの発行を依頼してください。"
+    },
+    "chain": {
+      "on": "オンチェーン送信は許可されていません。",
+      "off": "オフチェーン送信は許可されていません。",
+      "self": "自分自身には送信できません。",
+      "invalidAddress": "有効な {{chain}} アドレスを入力してください。"
+    },
+    "general": {
+      "errorSend": "トランザクションの送信中にエラーが発生しました。"
+    }
+  },
+  "receive": {
+    "general": {
+      "offChain": "オフチェーンアドレスを取得できませんでした。",
+      "boarding": "ボーディングアドレスを取得できませんでした。",
+      "destination": "送信先アドレスを取得できませんでした。",
+      "kycReq": "本人確認（KYC）が必要です。",
+      "amount": "無効な金額です。",
+      "faucetFail": "フォーセットの実行に失敗しました。",
+      "pendingSwap": "リバーススワップの作成に失敗しました。",
+      "reverseSwap": "リバーススワップの作成に失敗しました。",
+      "getAddress": "アドレスの取得に失敗しました：{{address}}"
+    },
+    "bank": {
+      "failedOrderExtra": "注文の作成に失敗しました（注文データが返されませんでした）。",
+      "failedOrderSimple": "注文の作成に失敗しました。",
+      "failedDeposit": "入金注文の作成に失敗しました。",
+      "noOrderInfo": "注文情報はありません。",
+      "failedLoad": "注文の読み込みに失敗しました。",
+      "failedRefresh": "注文の更新に失敗しました。"
+    },
+    "wrapService": {
+      "failedWrapQuote": "ラップ見積もりの作成に失敗しました。"
+    }
+  },
+  "initialisation": {
+    "arkadeUnreachable": "Arkadeサーバーに接続できません。「設定」→「Arkadeサーバー」を確認してください。",
+    "invalidPass": "パスワードが無効です。",
+    "unlockTimeout": "ロック解除がタイムアウトしました。もう一度お試しください。"
+  },
+  "backup": {
+    "nostrFail": "Nostrへのバックアップに失敗しました。"
+  },
+  "biometric": {
+    "failedDisable": "生体認証の無効化に失敗しました。もう一度お試しください。",
+    "failedEnable": "生体認証の有効化に失敗しました。もう一度お試しください。"
+  },
+  "delegates": {
+    "invalidPubkey": "指定されたサーバーの公開鍵が無効です。",
+    "unableConnect": "接続できません。",
+    "invalidResponse": "デリゲートからの応答が無効です。",
+    "missingFee": "デリゲート手数料が設定されていません。",
+    "invalidFee": "デリゲート手数料が無効です。",
+    "negativeFee": "デリゲート手数料に負の値は指定できません。",
+    "missingPubkey": "デリゲートの公開鍵が設定されていません。",
+    "invalidPubkeySize": "デリゲートの公開鍵のサイズが無効です。",
+    "invalidPubkeyHex": "デリゲートの公開鍵の16進数形式が無効です。",
+    "missingAddress": "デリゲートのアドレスが設定されていません。",
+    "invalidAddress": "デリゲートのアドレスが無効です。",
+    "invalidServerKey": "デリゲートサーバーの鍵が無効です。",
+    "invalidJSONResp": "デリゲートからの応答に含まれるJSONが無効です。"
+  },
+  "password": {
+    "failedUpdate": "パスワードの更新に失敗しました。"
+  },
+  "server": {
+    "same": "同じサーバー",
+    "unableConnect": "接続できません。"
+  },
+  "support": {
+    "notConfigured": "サポートチャットが設定されていません。",
+    "failedLoad": "サポートチャットの読み込みに失敗しました。",
+    "unavailable": "利用できません"
+  },
+  "verification": {
+    "failedAuth": "認証の確認に失敗しました。もう一度お試しください。",
+    "failedVerif": "本人確認の初期化に失敗しました。もう一度お試しください。",
+    "email": "有効なメールアドレスを入力してください。",
+    "failedEmailSend": "確認メールの送信に失敗しました。もう一度お試しください。",
+    "failedEmailResend": "確認メールの再送信に失敗しました。もう一度お試しください。"
+  },
+  "vtxo": {
+    "failedFetch": "コインの取得に失敗しました。"
+  },
+  "addressBook": {
+    "enterAdd": "アドレスを入力してください。",
+    "invalidAdd": "無効な{{name}}です",
+    "contactName": "連絡先名を入力してください"
+  },
+  "assets": {
+    "positive": "金額は正の数である必要があります",
+    "idNF": "アセットIDは必須です",
+    "balance": "残高（{{amount}} {{tick}}）を超える数量はバーンできません",
+    "idHex": "アセットIDは68文字の16進数文字列である必要があります",
+    "assNF": "アセットが見つかりません",
+    "range": "小数点以下の桁数は0から{{max}}までの整数である必要があります"
+  },
+  "lendasat": {
+    "walletNot": "ウォレットが初期化されていません",
+    "unableSending": "ビットコインを送信できません",
+    "unsuppAddress": "未対応のアドレスです：{{addr}}",
+    "unableSendNonBtc": "BTC以外のアセットは送信できません",
+    "unableFiat": "法定通貨を送信できませんでした",
+    "arkAddrLoad": "Arkadeアドレスがまだ読み込まれていません",
+    "boardAddrLoad": "ボーディングアドレスがまだ読み込まれていません",
+    "unsuppAddr": "未対応のアドレス形式です：{{addr}}",
+    "unkownAddr": "不明なアドレス形式です：{{addr}}",
+    "npubSupp": "npubには対応していません"
+  },
+  "satora": {
+    "satora": "Satora",
+    "addressType": "未対応のアドレス形式です",
+    "arkAddr": "Arkadeアドレスがまだ読み込まれていません",
+    "walletNot": "ウォレットが初期化されていません。",
+    "invalidAm": "無効な金額です",
+    "unableSending": "ビットコインを送信できません",
+    "unsuppAddress": "未対応のアドレスです：{{addr}}",
+    "notSat": "Satoraでは未実装です"
+  },
+  "swap": {
+    "noInfo": "注文情報がありません",
+    "failedLoad": "注文の読み込みに失敗しました",
+    "failedRefresh": "注文の更新に失敗しました",
+    "failedCreate": "注文の作成に失敗しました",
+    "failedAss": "アセットの読み込みに失敗しました",
+    "valAm": "有効な金額を入力してください",
+    "kycVer": "1,000ユーロを超える金額にはKYC認証が必要です",
+    "destAddr": "送信先アドレスを取得できません"
+  }
+}
