@@ -92,7 +92,7 @@
     "pending": "En attente",
     "unverified": "Non vérifié",
     "kycVer": "KYC - Vérification",
-    "knowdledgeBase": "Base de connaissances",
+    "knowledgeBase": "Centre d'aide",
     "manage": "Gérer le compte",
     "addressBook": "Carnet d'adresses",
     "showPhrase": "Afficher la phrase secrète",
@@ -200,5 +200,11 @@
     "nextHour": "Prochaine heure de marché : {{st}} {{bool}} pendant {{duration}}.",
     "addRem": "Ajouter un rappel",
     "vcRenewal": "Renouvellement des pièces virtuelles"
+  },
+  "solvers": {
+    "custom": "Personnalisé",
+    "customNote": "Les Solvers que vous ajoutez vous-même ne sont pas vérifiés par Chimera Wallet. N'ajoutez que des cartes provenant de sources de confiance.",
+    "solver": "Solver",
+    "customSolverNotice": "Cette cotation provient d'un Solver personnalisé que vous avez ajouté. Il n'est pas vérifié par Chimera Wallet."
   }
 }
