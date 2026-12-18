@@ -1,0 +1,210 @@
+{
+  "about": {
+    "serverURL": "サーバーURL",
+    "serverPubkey": " サーバー公開鍵",
+    "forfeitAddress": " フォーフィットアドレス",
+    "sessionDur": "セッション有効時間",
+    "boardingDelay": "ボーディング退出遅延",
+    "unilateralDelay": "一方的退出遅延",
+    "gitHash": "Gitコミットハッシュ"
+  },
+  "advanced": {
+    "advancedSettings": "詳細設定 ",
+    "changePass": "パスワードの変更",
+    "lockWallet": "ウォレットをロック",
+    "deleteMnemonic": "ニーモニックを削除",
+    "highRisk": "高リスク"
+  },
+  "backup": {
+    "nostrUpdate": "Nostrバックアップを更新しました",
+    "mnemonicWarning": "リカバリーフレーズはウォレットのバックアップに使用されます。常に秘密にし、安全に保管してください。",
+    "pkWarning": "秘密鍵はウォレットのバックアップに使用されます。常に秘密にし、安全に保管してください。",
+    "unlockPasskey": "パスキーでロックを解除",
+    "enterPass": "パスワードを入力",
+    "keepSafeSecret": "{{secret}}を安全に保管してください ",
+    "noShare": "誰にも共有しないでください",
+    "loseNoRecover": "紛失すると復元できません",
+    "eyesOnly": "ご本人様のみ閲覧してください。誰にも共有しないでください。",
+    "viewSecret": " {{secret}}を表示",
+    "enoughToRestore": "これだけでウォレットを復元できます",
+    "phraseAccess": "リカバリーフレーズを使うと、ウォレット内のすべての資産にアクセスできます。誰にも共有しないでください。",
+    "pkAccess": "秘密鍵を使うと、ウォレット内のすべての資産にアクセスできます。誰にも共有しないでください。",
+    "enableNostr": "Nostrバックアップを有効にする",
+    "nostrToggle": "Nostrバックアップのオン／オフを切り替え "
+  },
+  "biometric": {
+    "bioAuth": "生体認証",
+    "bioAuthUnsupported": "このデバイスは生体認証に対応していません",
+    "useBio": "生体認証を使用",
+    "disableWarn": "生体認証が有効になっています。オフにする場合は、ウォレットのロックを維持するため、代わりに設定するパスワードを選択してください。",
+    "choosePass": "生体認証の代わりに使用するパスワードを設定してください。今後は、このパスワードを使ってウォレットのロックを解除します。",
+    "enableFingerFace": "指紋認証または顔認証を有効にして、ウォレットのロックを解除します。現在のパスワードは置き換えられます。",
+    "noContractFound": "コントラクトが見つかりません"
+  },
+  "delegates": {
+    "delegates": "デリゲート",
+    "whatIs": "デリゲートとは？",
+    "delegateDescr": "デリゲートとは、あなたのVTXOを安全に保護するために指定する信頼できる第三者サービスです。",
+    "learnMore": "詳細を見る",
+    "renewal": "次回更新：{{time}}",
+    "noRenewal": "次回更新予定なし",
+    "vtxoWarn": "デリゲートはあなたのVTXOの更新のみを行うことができ、資金の使用やウォレットの操作を行うことはできません。",
+    "defaultArk": "デフォルトのArkadeデリゲートを使用",
+    "defaultArkDescr": "Arkadeのデフォルトデリゲートを使用して更新を管理する",
+    "reloadWarn": " 変更を適用するため、ウォレットを再読み込みします。",
+    "unavailable": "このネットワークではデリゲーションを利用できません"
+  },
+  "display": {
+    "displayPref": "表示設定"
+  },
+  "fiat": {
+    "fiat": "法定通貨"
+  },
+  "general": {
+    "settingsOpt": "{{opt}}設定",
+    "appSett": "アプリ設定"
+  },
+  "haptics": {
+    "haptics": "触覚フィードバック",
+    "feedback": "触覚フィードバック",
+    "vibration": "ボタンのタップや操作時に振動します"
+  },
+  "language": {
+    "appLang": "アプリの言語"
+  },
+  "lock": {
+    "noPass": "パスワードまたは生体認証が設定されていません",
+    "lockWallet": "ウォレットをロック",
+    "lockReqs": "ロックするには、パスワードを設定するか生体認証を有効にしてください。",
+    "lockBioWarn": "ロック後は、ロック解除に生体認証が必要です。",
+    "lockPassWarn": "ロック後は、ロック解除にパスワードの再入力が必要です。",
+    "setPass": "パスワードを設定",
+    "lockWalletSimple": "ウォレットをロック"
+  },
+  "logs": {
+    "logs": "ログ",
+    "keyboardNav": "Enterキーを押すと、ログのキーボード操作が有効になります。",
+    "logMessage": "{{time}}のログ、メッセージ：{{msg}}。キーボード操作を終了するにはEscapeキーを押してください。",
+    "exportCSV": "CSVファイルにエクスポート"
+  },
+  "menu": {
+    "verified": "認証済み",
+    "pending": "処理中",
+    "unverified": "未認証",
+    "kycVer": "KYC - 本人確認",
+    "knowledgeBase": "ナレッジベース",
+    "manage": "アカウント管理",
+    "addressBook": "アドレス帳",
+    "showPhrase": "シークレットフレーズを表示",
+    "currency": "通貨",
+    "setNotifs": "通知設定",
+    "advancedSettings": "詳細設定"
+  },
+  "notifications": {
+    "notifications": "通知",
+    "update": "アップデートが利用可能になったときや、入金があったときに通知を受け取れます。確認が表示された場合は、通知の許可が必要です。",
+    "unsupported": "お使いのブラウザは通知APIに対応していません。iOSをご利用の場合は、「ホーム画面に追加」を実行し、iOS 16.4以降を使用する必要があります。",
+    "allow": "通知を許可"
+  },
+  "password": {
+    "passUnavailable": "パスワードは利用できません",
+    "bioAuth": "生体認証が有効になっています。パスワードを設定する前に、「設定」＞「生体認証」から無効にしてください。",
+    "passRemoved": "パスワードを削除しました",
+    "passChanged": "パスワードを変更しました"
+  },
+  "reset": {
+    "removeSeed": "このデバイスからシードを完全に削除します。十分にご注意ください。削除後は、Chimera Walletから鍵を復元することは一切できなくなります。",
+    "removeMnemonic": "\"削除\" をクリックすると、このデバイス上のニーモニック（シークレットフレーズ）が削除されます。必ずバックアップを取ってください。",
+    "deleteAccount": "内容を理解した上で、アカウントを削除する",
+    "deleteMnemConf": "はい、ニーモニックを削除します",
+    "cancel": "キャンセル"
+  },
+  "server": {
+    "server": "サーバー",
+    "serverURL": "サーバーURL",
+    "found": "サーバーが見つかりました",
+    "walletReset": "ウォレットがリセットされます。先に必ずウォレットのバックアップを行ってください。",
+    "connect": "サーバーに接続"
+  },
+  "support": {
+    "support": "サポート",
+    "custSupp": "カスタマーサポート",
+    "helpText": "ウォレットに関するヘルプやバグの報告、ご質問など、サポートチームがお手伝いします。",
+    "secure": "セキュアチャット",
+    "secureText": "会話は安全かつプライベートに保護されます。チャット履歴はセッションをまたいでも保持されます。",
+    "bugRep": "バグ報告",
+    "bugRepText": "発生した問題やバグをご報告ください。迅速な解決のため、問題の再現手順をご記入ください。",
+    "progress": "進捗を確認",
+    "progressText": "サポートチケットや会話はすべて保存されます。過去のやり取りはいつでも確認できます。",
+    "openSupp": "サポートチャットを開く"
+  },
+  "verification": {
+    "enterEmail": "メールアドレスを入力",
+    "enterEmailVerif": "本人確認（KYC）を開始するには、メールアドレスを入力してください。",
+    "idVerif": "本人確認",
+    "emailRegs": "メールアドレスが登録されました。本人確認（KYC）の完了やステータス確認を行うには、認証ポータルを開いてください。",
+    "emailReSub": "メールアドレスを変更すると、本人確認（KYC）の再提出が必要になります。",
+    "resubKyc": "本人確認（KYC）を再提出",
+    "checkStat": "ステータスを確認",
+    "r&a": "確認して同意する",
+    "reviewText": "確認メールを送信する前に、以下の内容をご確認のうえ同意してください。",
+    "acceptPP": "プライバシーポリシーに同意する",
+    "agreed": "以下の規約を読み、同意します：",
+    "PP": "プライバシーポリシー",
+    "accTS": "利用規約に同意する",
+    "TS": "利用規約",
+    "sending": "送信中...",
+    "proceed": "続行",
+    "resendIn": "{{sec}}秒後に再送信",
+    "resendLim": "再送信の上限に達しました",
+    "resend": "メールを再送信",
+    "verifTimeout": "認証がタイムアウトしました",
+    "noClick": "2分以内にリンクのクリックが確認できませんでした。もう一度お試しください。",
+    "tryAg": "再試行",
+    "checkInb": "受信トレイを確認してください",
+    "sentVerif": " <strong>{{email}}</strong>宛に確認リンクを送信しました。リンクをクリックして続行してください。",
+    "waiting": "認証を待機中…",
+    "idVerified": "本人確認が完了しました！",
+    "fullAccess": "すべての機能をご利用いただけます。",
+    "verifProgress": "本人確認を処理中",
+    "docReview": "現在、提出書類を審査中です。通常1〜2営業日ほどかかります。",
+    "idUnverified": "本人確認に失敗しました",
+    "unverifText": "恐れ入りますが、本人確認を完了できませんでした。有効な書類をご用意のうえ、もう一度お試しください。",
+    "troubleLoad": "本人確認画面が読み込めませんか？",
+    "iosIssue": "iOSでは埋め込みコンテンツが正しく表示されない場合があります。快適にご利用いただくため、Safariで開いてください。",
+    "veriffIssue": "ここでは本人確認を開始できませんでした。ブラウザで開くと解決する場合があります。",
+    "openBrowser": "ブラウザで開く"
+  },
+  "vtxo": {
+    "renewVC": "仮想コインを更新",
+    "belowDust": "ダスト制限を下回っています",
+    "completeBoardRen": "登録を完了して更新",
+    "renew": "更新",
+    "complBoard": "登録を完了",
+    "settled": "決済完了",
+    "subdust": "ダスト制限未満",
+    "swept": "スイープ済み",
+    "unconfirmed": "未承認",
+    "expSoon": "まもなく期限切れ",
+    "vc": "仮想コイン",
+    "renewal": "次回更新",
+    "renewVCs": "仮想コインを更新しています。しばらくお待ちください。",
+    "renewing": "更新中",
+    "coinsRenewdSucc": "コインを更新しました",
+    "VClist": "保有中の仮想コイン（数量・有効期限）",
+    "utxoList": "ボーディングUTXO（数量・有効期限）",
+    "nextren": "次回更新",
+    "firstExpt": "最初の仮想コインの有効期限：{{exp}}",
+    "autoRen": "自動更新は、有効期限が次の期間内の仮想コインに対して行われます",
+    "marketFees": "市場取引時間中の決済は、手数料が安くなります。",
+    "nextHour": "次回の市場取引時間：{{st}}（{{bool}}・{{duration}}）",
+    "addRem": "リマインダーを追加",
+    "vcRenewal": "仮想コインの更新"
+  },
+  "solvers": {
+    "custom": "カスタム",
+    "customNote": "ご自身で追加したソルバーは、Chimera Walletによって検証されていません。信頼できるソースのカードのみを追加してください。",
+    "solver": "ソルバー",
+    "customSolverNotice": "この見積もりは、ご自身で追加したカスタムソルバーから取得されたものです。Chimera Walletによって検証されていません。"
+  }
+}
