@@ -1,0 +1,58 @@
+{
+  "select": " ネットワークを選択",
+  "arkade": {
+    "name": "Arkade",
+    "description": "即時・低手数料のビットコイン送金"
+  },
+  "lightning": {
+    "name": "Lightning",
+    "description": "高速なLightning Network決済"
+  },
+  "bitcoin": {
+    "onChain": "ネイティブチェーン",
+    "description": "ビットコインのオンチェーン取引"
+  },
+  "bank": {
+    "bank": "銀行振込",
+    "description": "通常の銀行振込"
+  },
+  "browser": {
+    "welcomeMessage": "Arkadeへようこそ 👾 ",
+    "compatibilityIssue": "このブラウザでは動作しません。",
+    "copyLink": "ンクをコピーしてください",
+    "openBrowserPrompt": "Safari、Chrome、またはお使いのブラウザを開いてください ",
+    "pastePrompt": "リンクを貼り付けて開いてください",
+    "copied": "コピーしました",
+    "excitedCopy": "コピーしました！",
+    "copyLinkPrompt": "リンクをコピー",
+    "safariShare": "Safariのツールバーにある共有アイコンをタップし、'ホーム画面に追加' を選択してください。",
+    "chromeShare": "Chromeのアドレスバーにある共有アイコンをタップし、「ホーム画面に追加」を選択してください。",
+    "firefoxShare": "Firefoxのメニューアイコンをタップし、'ホーム画面に追加' を選択してください。すべての機能を利用するには、このページをSafariで開いてください。",
+    "edgeShare": "Edgeのメニューアイコンをタップし、'ホーム画面に追加' を選択してください。すべての機能を利用するには、このページをSafariで開いてください。",
+    "defaultShare": "共有アイコンをタップし、'ホーム画面に追加' を選択してください。すべての機能を利用するには、このページをSafariで開いてください。",
+    "installDescr": "'インストール' をタップして、Chimeraをホーム画面に追加してください。",
+    "install": "インストール"
+  },
+  "transactions": {
+    "viewAll": "すべての取引を表示",
+    "seeAll": "すべての取引を見る",
+    "allTransactions": "すべての取引",
+    "completeBoarding": " 登録手続きを完了する",
+    "settleTransaction": "取引を確定する",
+    "settling": "確定中...",
+    "processingBoarding": "ボーディング取引を処理中...",
+    "settlingTransaction": " 取引を確定中...",
+    "boardingExpired": "ボーディング取引の有効期限が切れました。",
+    "onchainUnconfirmed": "オンチェーン取引が未確認です。確認が完了するまでお待ちください。",
+    "onboardConfirmed": "オンボード取引がオンチェーンで確認されました。",
+    "boardingAutomatically": "入金がオンチェーンで確認され、自動的にウォレットに追加されています。",
+    "transactionSettledSucc": "取引の確定に成功しました",
+    "resend": " 再送信",
+    "reminder": "リマインダーを追加",
+    "transaction": "取引",
+    "pendingBoarding": "利用開始待ち ",
+    "preconfirmed": "事前確認済み",
+    "boarding": "ボーディング",
+    "offchain": "オフチェーン"
+  }
+}
