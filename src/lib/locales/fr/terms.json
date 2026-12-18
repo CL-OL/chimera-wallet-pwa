@@ -1,45 +1,45 @@
 {
   "send": {
     "bitcoin": {
-      "address": "Veuillez vous assurer d'envoyer uniquement du Bitcoin vers une adresse Arkade ou mainnet valide. Toute autre adresse entraînera une perte définitive des actifs, sans possibilité de récupération.",
-      "time": "Le délai de transfert du Bitcoin on-chain dépend de la congestion du réseau et est en moyenne de 10 minutes pour la première confirmation. Si votre portefeuille prend en charge les VTXO Arkade, la transaction sera instantanée.",
-      "fees": "Les frais sur le réseau Bitcoin sont dynamiques et dépendent de la rapidité souhaitée pour la transaction ainsi que de la manière dont le portefeuille expéditeur gère les transactions. Les frais pour les portefeuilles compatibles Arkade sont proches de 0."
+      "address": "Veuillez vous assurer  d'envoyer uniquement du Bitcoin vers une adresse Arkade ou mainnet valide. Toute autre type  d'adresse entraînera la perte définitive des actifs, sans aucune possibilité de récupération.",
+      "time": "Le délai de transfert pour le Bitcoin on-chain dépend de la congestion du réseau et est, en moyenne, de 10 minutes pour la première confirmation. Si votre portefeuille prend en charge les Arkade VTXO, la transaction sera instantanée.",
+      "fees": "Les frais sur le réseau Bitcoin sont dynamiques  et dépendent de la rapidité souhaitée pour la réception de la transaction ainsi que de la manière dont le portefeuille expéditeur gère les transaction. Les frais pour les portefeuilles compatibles avec Arkade sont proches de 0."
     },
     "arkade": {
-      "address": "Veuillez vous assurer d'envoyer uniquement du Bitcoin vers une adresse Arkade ou mainnet valide. Toute autre adresse entraînera une perte définitive des actifs, sans possibilité de récupération.",
-      "time": "Le délai de transfert sur le réseau Arkade dépend de la congestion du réseau et est en moyenne de 10 minutes pour la première confirmation. Si votre portefeuille prend en charge les VTXO Arkade, la transaction sera instantanée.",
-      "fees": "Les frais sur le réseau Arkade sont dynamiques et dépendent de la rapidité souhaitée pour la transaction ainsi que de la manière dont le portefeuille expéditeur gère les transactions. Les frais pour les portefeuilles compatibles Arkade sont proches de 0."
+      "address": "Veuillez vous assurer  d'envoyer uniquement du Bitcoin vers une adresse Arkade ou mainnet valide. Toute autre type  d'adresse entraînera la perte définitive des actifs, sans aucune possibilité de récupération.",
+      "time": "Le délai de transfert pour le Arkade on-chain dépend de la congestion du réseau et est, en moyenne, de 10 minutes pour la première confirmation. Si votre portefeuille prend en charge les Arkade VTXO, la transaction sera instantanée.",
+      "fees": "Les frais sur le réseau Arkade sont dynamiques  et dépendent de la rapidité souhaitée pour la réception de la transaction ainsi que de la manière dont le portefeuille expéditeur gère les transaction. Les frais pour les portefeuilles compatibles avec Arkade sont proches de 0."
     },
     "lightning": {
-      "address": "Veuillez envoyer uniquement à l'aide d'une facture du réseau Lightning. Toute autre adresse entraînera une perte définitive des actifs, sans possibilité de récupération.",
-      "time": "Le délai de transfert sur le réseau Lightning dépend de plusieurs facteurs et est en moyenne de quelques secondes.",
-      "fees": "Les frais sur Lightning sont dynamiques et généralement inférieurs à 0,01 $."
+      "address": "Veuillez effectuer l'envoi  uniquement à l'aide d'une facture Lightning Network. Toute autre type d'adresse entraînera la perte définitive des fonds, sans aucune possibilité de récupération.",
+      "time": "Le temps de transfert sur le réseau Lightning dépend de plusieurs facteurs et est, en moyenne, de quelques secondes.",
+      "fees": "Les frais sont dynamiques sur Lightning, généralement inférieurs à 0,01 $."
     },
     "bank": {
-      "time": "Le délai de transfert peut varier selon la banque, de l'instantané à 48 heures.",
-      "fees": "Les frais pour les retraits bancaires sont de 0,3 % du montant envoyé au-delà de 1000 CHF.\nLes frais pour les retraits bancaires sont de 1 % du montant envoyé en dessous de 1000 CHF.\nVotre banque peut appliquer des frais supplémentaires dont nous n'avons pas connaissance."
+      "time": "Le temps de transfert peut varier selon la banque, de l'instantané à 48 heures.",
+      "fees": "Les frais pour le retraits bancaire s'élèvent à 0,3 % du montant envoyé s'il est supérieur à 1 000 CHF.\n\nLes frais de retraits bancaire s'élèvent à 1 % du montant envoyé s'il est inférieur à 1 000 CHF.\n\nVotre banque est susceptible de facturer des frais supplémentaires dont nous n'avons pas connaissance."
     }
   },
   "receive": {
     "bitcoin": {
-      "address": "Veuillez envoyer uniquement du Bitcoin via Arkade ou le réseau principal (mainnet). Tout autre actif envoyé sera définitivement perdu, sans possibilité de récupération.",
-      "time": "Le délai de transfert du Bitcoin on-chain dépend de la congestion du réseau et est en moyenne de 10 minutes pour la première confirmation.",
-      "fees": "Les frais sur le réseau Bitcoin sont dynamiques et dépendent de la rapidité souhaitée pour la transaction ainsi que de la manière dont le portefeuille expéditeur gère les transactions."
+      "address": "Veuillez envoyer uniquement du Bitcoin, soit via Arkade, soit sur le mainnet. Tout autre actif envoyé sera définitivement perdu, sans aucune possibilité de récupération.",
+      "time": "Le temps de transfert pour le Bitcoin on-chain dépend de la congestion du réseau et est, en moyenne, de 10 minutes pour la première confirmation.",
+      "fees": "Les frais sur le réseau Bitcoin sont dynamiques et dépendent de la rapidité souhaitée pour la réception de la transaction ainsi que de la manière dont le portefeuille expéditeur gère les transactions."
     },
     "arkade": {
-      "address": "Veuillez envoyer uniquement du Bitcoin à l'aide d'un portefeuille compatible Arkade. Tout autre actif envoyé sera définitivement perdu, sans possibilité de récupération.",
+      "address": "Veuillez envoyer uniquement du Bitcoin à l'aide d'un portefeuille compatible avec Arkade. Tout autre actif envoyé sera définitivement perdu, sans aucune possibilité de récupération.",
       "time": "Si l'expéditeur prend en charge les VTXO Arkade, la transaction sera instantanée.",
-      "fees": "Les frais pour les portefeuilles compatibles Arkade sont proches de 0."
+      "fees": "Les frais pour les portefeuilles compatibles avec Arkade sont proches de 0."
     },
     "lightning": {
-      "address": "Veuillez envoyer uniquement du Bitcoin via le réseau Lightning. Tout autre actif envoyé sera définitivement perdu, sans possibilité de récupération.",
-      "info": "Pour recevoir les fonds, vous devez rester dans l'application jusqu'à la finalisation de la transaction.",
-      "time": "Le délai de transfert sur le réseau Lightning dépend de plusieurs facteurs et est en moyenne de quelques secondes.",
-      "fees": "Les frais sur Lightning sont dynamiques et généralement inférieurs à 0,01 $."
+      "address": "Veuillez envoyer uniquement du Bitcoins via le réseau Lightning. Tout autre actif envoyé sera définitivement perdu, sans aucune possibilité de récupération.",
+      "info": "Pour recevoir les fonds, vous devez rester dans l'application jusqu'à ce que la transaction soit terminée.",
+      "time": "Le temps de transfert sur le réseau Lightning dépend de plusieurs facteurs et est, en moyenne, de quelques secondes.",
+      "fees": "Les frais sont dynamiques sur Lightning, généralement inférieurs à 0,01 $."
     },
     "bank": {
-      "time": "Le délai de transfert peut varier selon la banque, de l'instantané à 48 heures.",
-      "fees": "Les frais pour les dépôts bancaires sont de 0,6 % du montant reçu au-delà de 1000 CHF.\nLes frais pour les dépôts bancaires sont de 1 % du montant reçu en dessous de 1000 CHF.\nVotre banque peut appliquer des frais supplémentaires dont nous n'avons pas connaissance."
+      "time": "Le temps de transfert peut varier selon la banque, allant de l'instantané à 48 heures.",
+      "fees": "Les frais pour les dépôts bancaires s'élèvent à 0,6 % du montant reçu s'il est supérieur à 1 000 CHF.\nLes frais pour les dépôts bancaires s'élèvent à 1 % du montant reçu s'il est inférieur à 1 000 CHF.\nVotre banque est susceptible de facturer des frais supplémentaires dont nous n'avons pas connaissance."
     }
   }
 }

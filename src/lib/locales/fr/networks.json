@@ -1,41 +1,42 @@
 {
+  "select": "Sélectionner le réseau",
   "arkade": {
+    "name": "Arkade",
     "description": "Transferts Bitcoin instantanés à faibles frais"
   },
   "lightning": {
+    "name": "Lightning",
     "description": "Paiements rapides via le réseau Lightning"
   },
   "bitcoin": {
+    "onChain": "Chaîne native",
     "description": "Transactions Bitcoin on-chain"
   },
   "bank": {
+    "bank": "Virement bancaire",
     "description": "Virements bancaires traditionnels"
   },
   "browser": {
     "welcomeMessage": "Bienvenue sur Arkade 👾",
     "compatibilityIssue": "Ne fonctionne pas dans ce navigateur.",
     "copyLink": "Copiez le lien ci-dessous",
-    "openBrowserPrompt": "Ouvrez Safari, Chrome ou votre navigateur",
+    "openBrowserPrompt": "Ouvre Safari, Chrome ou ton navigateur",
     "pastePrompt": "Collez le lien et accédez-y",
     "copied": "Copié",
     "excitedCopy": "Copié !",
     "copyLinkPrompt": "Copier le lien",
-
     "safariShare": "Touchez l’icône Partager dans la barre d’outils de Safari, puis « Ajouter à l’écran d’accueil ».",
     "chromeShare": "Touchez l’icône Partager dans la barre d’adresse de Chrome, puis « Ajouter à l’écran d’accueil ».",
     "firefoxShare": "Touchez l’icône du menu dans Firefox, puis « Ajouter à l’écran d’accueil ». Pour une prise en charge complète, ouvrez cette page dans Safari.",
     "edgeShare": "Touchez l’icône du menu dans Edge, puis « Ajouter à l’écran d’accueil ». Pour une prise en charge complète, ouvrez cette page dans Safari.",
     "defaultShare": "Touchez l’icône Partager, puis « Ajouter à l’écran d’accueil ». Pour une prise en charge complète, ouvrez cette page dans Safari.",
-
     "installDescr": "Touchez « Installer » pour ajouter Chimera à votre écran d’accueil.",
     "install": "Installer"
   },
-
   "transactions": {
     "viewAll": "Voir toutes les transactions",
     "seeAll": "Voir toutes les transactions",
     "allTransactions": "Toutes les transactions",
-
     "completeBoarding": "Finaliser l’embarquement",
     "settleTransaction": "Régler la transaction",
     "settling": "Règlement en cours...",
