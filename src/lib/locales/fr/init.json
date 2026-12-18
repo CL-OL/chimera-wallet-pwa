@@ -52,7 +52,6 @@
     "wordSuggestions": "Suggestions de mots",
     "inputHint": "Saisissez ou collez votre phrase de récupération ou votre clé privée.",
     "wordCount_one": "{{count}} mot saisi",
-    "wordCount_many": "{{count}} mots saisis",
     "wordCount_other": "{{count}} mots saisis",
     "wordError": "Le mot {{number}} n’est pas reconnu. Vérifiez son orthographe.",
     "wordCountError": "Saisissez la phrase de récupération complète : 12, 15, 18, 21 ou 24 mots.",
