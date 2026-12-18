@@ -1,0 +1,27 @@
+{
+  "addressFallback": "アドレスを貼り付け",
+  "networkFallback": "ネットワークを選択すると詳細が表示されます",
+  "arkade": {
+    "address": " Arkadeアドレスを貼り付け"
+  },
+  "lightning": {
+    "address": "Lightningインボイスアドレスを貼り付け ",
+    "invoice": "支払いを送信するには、Lightningインボイスを貼り付けてください。支払い金額はインボイスに含まれています。"
+  },
+  "bitcoin": {
+    "address": "BTCアドレスを貼り付け"
+  },
+  "bank": {
+    "details": "銀行口座情報を入力"
+  },
+  "contacts": {
+    "name": "連絡先名を入力",
+    "accounts": "例：メインウォレット、貯蓄用など... ",
+    "enterAddr": "{{name}}を入力"
+  },
+  "assets": {
+    "token": "マイトークン",
+    "assIdPaste": "アセットIDを貼り付け...",
+    "controlAm": "コントロール金額"
+  }
+}
