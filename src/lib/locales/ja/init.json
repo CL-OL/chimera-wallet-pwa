@@ -1,0 +1,69 @@
+{
+  "key": {
+    "savePhrase": "リカバリーフレーズを保存",
+    "saveKey": "秘密鍵を保存",
+    "mnemonicWarning": "別のブラウザやデバイスでウォレットを復元する唯一の方法です。パスワードマネージャーや暗号化されたメモ、または紙に書き留めるなどして、安全な場所に保管してください。",
+    "keyWarning": "これがあなたの秘密鍵です。パスワードマネージャーや暗号化されたメモ、または紙に書き留めるなどして、安全な場所に保管してください。",
+    "mnemonicSafe": "リカバリーフレーズを安全に保管してください",
+    "keySafe": "秘密鍵を安全に保管してください",
+    "privacyWarning": "誰にも共有しないでください",
+    "lossWarning": "紛失すると復元できません",
+    "hideKey": "秘密鍵を非表示",
+    "revealKey": "秘密鍵を表示",
+    "hidePhrase": "フレーズを非表示",
+    "revealPhrase": "フレーズを表示",
+    "copyPhrase": "リカバリーフレーズをコピー ",
+    "copykey": " 秘密鍵をコピー",
+    "saved": "保存しました — ウォレットへ進む"
+  },
+  "warning": {
+    "important": " 重要な警告 ",
+    "warning": " ⚠ 警告",
+    "lossFunds": "<bold>鍵のバックアップを行わずに</bold>ウォレットへ入金すると、<danger>資金を完全かつ永久に失う</danger>リスクが常に伴います。",
+    "nonCustodial": "Chimera Walletは<bold>完全ノンカストディアルウォレット</bold>です。鍵をお持ちでない場合、<strongWarning>誰も</strongWarning>資金の復元を手助けすることはできません。",
+    "understood": "理解しました、続行する",
+    "goBack": "戻る"
+  },
+  "biometrics": {
+    "secureWallet": "ウォレットを保護",
+    "enableBioAuth": "生体認証を有効にする",
+    "bioAuthUnsupported": "このデバイスは生体認証に対応していません。ウォレットのロックを解除するにはパスワードが必要です。",
+    "fingerFaceAuth": "セキュリティ保護のため、生体認証を有効にすると指紋認証や顔認証でウォレットのロックを解除できるようになります。",
+    "enableBio": "生体認証を有効にする ",
+    "usePass": " 代わりにパスワードを使用"
+  },
+  "connection": {
+    "missingCreds": "認証情報が見つかりません",
+    "connectionFailed": " 接続失敗",
+    "serverConnection": " サーバーに接続中... "
+  },
+  "init": {
+    "createWallet": "新規ウォレットを作成 ",
+    "restoreWallet": "ウォレットを復元 "
+  },
+  "restore": {
+    "invalidPhrase": " 無効なリカバリーフレーズです",
+    "validationUnable": "秘密鍵の形式を検証できませんでした ",
+    "validationUnableSimple": " キーの形式を検証できませんでした",
+    "restoringWallet": "ウォレットを復元中...",
+    "pk": "秘密鍵",
+    "recoveryPhraseKey": "リカバリーフレーズまたは秘密鍵",
+    "phraseEntry": "12語のリカバリーフレーズ、または 'nsec' で始まる秘密鍵、もしくは16進数（Hex）キーを入力してください。誰にも共有しないでください。",
+    "wordSuggestions": "単語の候補",
+    "inputHint": "リカバリーフレーズまたは秘密鍵を入力、または貼り付けてください。",
+    "wordCount_one": "{{count}}語入力済み",
+    "wordCount_other": "{{count}}語入力済み",
+    "wordError": " {{number}}番目の単語が認識されません。スペルを確認してください。",
+    "wordCountError": " リカバリーフレーズをすべて入力してください（12、15、18、21、または24語）。 ",
+    "checksumError": " このリカバリーフレーズは無効です。単語と順番を確認してください。",
+    "keyError": "有効なnsec秘密鍵、または64文字の16進数秘密鍵を入力してください。"
+  },
+  "success": {
+    "walletRestore": "ウォレットが復元されました！",
+    "liveWallet": "新しいウォレットの準備が整いました！",
+    "walletRestoreSucc": "ウォレットの復元に成功しました。すぐにご利用いただけます。",
+    "walletCreatedSucc": "ウォレットの作成に成功しました。すぐにご利用いただけます。",
+    "takeControl": "資産の主導権を、その手に。",
+    "goWallet": "ウォレットへ進む"
+  }
+}
