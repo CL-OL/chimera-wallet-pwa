@@ -31,6 +31,10 @@ function Harness({ screenKey = 'initial' }: { screenKey?: string }) {
   )
 }
 
+const enterAmount = (value: string) => {
+  fireEvent.change(screen.getByRole('spinbutton', { name: 'Amount' }), { target: { value } })
+}
+
 afterEach(() => {
   cleanup()
   localStorage.clear()
@@ -58,17 +62,18 @@ function pendingQuote(): bridge.WrapQuote {
   }
 }
 
-it('reserves and displays a wrap deposit address as soon as the receiver is available', async () => {
+it('reserves a wrap deposit address as soon as the receiver is available', async () => {
   const createQuote = vi.spyOn(bridge, 'createWrapQuote').mockResolvedValue(pendingQuote())
   render(
     <StrictMode>
       <Harness />
     </StrictMode>,
   )
-  expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Get deposit address' })).not.toBeInTheDocument()
 
-  expect(await screen.findByTestId('receive-address')).toHaveTextContent(treasury)
+  await screen.findByText('Enter at least 1 USDT to see the deposit address')
+  enterAmount('1')
+  expect(screen.getByTestId('receive-address')).toHaveTextContent(treasury)
   expect(createQuote).toHaveBeenCalledExactlyOnceWith({ chain: 'ethereum', ticker: 'USDT', receiver })
   expect(screen.getByText(/partial deposits are not refunded/)).toBeInTheDocument()
 })
@@ -87,7 +92,9 @@ it('shows progress and reuses the pending request if the same receive flow is re
   expect(screen.getByRole('status')).toBeInTheDocument()
   resolveQuote(pendingQuote())
 
-  expect(await screen.findByTestId('receive-address')).toHaveTextContent(treasury)
+  await screen.findByText('Enter at least 1 USDT to see the deposit address')
+  enterAmount('1')
+  expect(screen.getByTestId('receive-address')).toHaveTextContent(treasury)
   expect(createQuote).toHaveBeenCalledTimes(1)
 })
 
@@ -103,6 +110,40 @@ it('offers a manual retry only after reservation fails', async () => {
   expect(createQuote).toHaveBeenCalledTimes(1)
   fireEvent.click(retry)
 
-  expect(await screen.findByTestId('receive-address')).toHaveTextContent(treasury)
+  await screen.findByText('Enter at least 1 USDT to see the deposit address')
+  enterAmount('1')
+  expect(screen.getByTestId('receive-address')).toHaveTextContent(treasury)
   expect(createQuote).toHaveBeenCalledTimes(2)
+})
+
+it('hides the deposit address and QR while the amount is below the bridge minimum', async () => {
+  vi.spyOn(bridge, 'createWrapQuote').mockResolvedValue({ ...pendingQuote(), min_amount: '50000000' })
+  render(<Harness />)
+
+  await screen.findByText('Enter at least 50 USDT to see the deposit address')
+  expect(screen.queryByTestId('receive-address')).not.toBeInTheDocument()
+
+  enterAmount('49.99')
+  expect(screen.queryByTestId('receive-address')).not.toBeInTheDocument()
+  expect(screen.getByText('Enter at least 50 USDT to see the deposit address')).toBeInTheDocument()
+
+  enterAmount('50')
+  expect(screen.getByTestId('receive-address')).toHaveTextContent(treasury)
+
+  enterAmount('10')
+  expect(screen.queryByTestId('receive-address')).not.toBeInTheDocument()
+})
+
+it('keeps the address visible after a short deposit so it can be topped up', async () => {
+  vi.spyOn(bridge, 'createWrapQuote').mockResolvedValue({
+    ...pendingQuote(),
+    min_amount: '50000000',
+    amount: '30000000',
+    remaining_amount: '20000000',
+  })
+  render(<Harness />)
+
+  expect(await screen.findByTestId('receive-address')).toHaveTextContent(treasury)
+  expect(screen.queryByRole('spinbutton', { name: 'Amount' })).not.toBeInTheDocument()
+  expect(screen.getByText('Send 20 USDT more to reach the minimum')).toBeInTheDocument()
 })

@@ -5,6 +5,9 @@
  * address reserved by the Arkade Wrap (Typhoon) bridge. Once the deposit is
  * observed and confirmed, the equivalent Arkade-native wrapped asset is minted
  * to the wallet's Arkade address.
+ *
+ * The deposit address and QR stay hidden until the user enters an amount that
+ * reaches the bridge minimum, so nobody sends a deposit too small to be minted.
  */
 
 import { useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react'
@@ -14,6 +17,7 @@ import Padded from '../../../components/Padded'
 import Button from '../../../components/Button'
 import ButtonsOnBottom from '../../../components/ButtonsOnBottom'
 import ErrorMessage from '../../../components/Error'
+import InlineAmountInput from '../../../components/InlineAmountInput'
 import Loading from '../../../components/Loading'
 import Success from '../../../components/Success'
 import Text from '../../../components/Text'
@@ -24,7 +28,14 @@ import { WalletContext } from '../../../providers/wallet'
 import { TxResultContext } from '../../../providers/txResult'
 import { extractError } from '../../../lib/error'
 import { consoleError } from '../../../lib/logs'
-import { ASSETS, getWrappedAssetId, prettyAssetAmount, requireAssetConfig, type AssetSymbol } from '../../../lib/assets'
+import {
+  ASSETS,
+  centsToUnits,
+  getWrappedAssetId,
+  prettyAssetAmount,
+  requireAssetConfig,
+  type AssetSymbol,
+} from '../../../lib/assets'
 import { requireAssetChainOption, requireSourceChain, type SourceChainId } from '../../../lib/sourceChains'
 import { TRANSFER_METHOD } from '../../../lib/transferMethods'
 import {
@@ -78,6 +89,9 @@ export default function WrapReceive() {
   const tracked = useSyncExternalStore(subscribeWrapDeposits, () => getWrapDeposit(quoteId))
   const quote = tracked?.quote ?? wrapRecvInfo?.quote
   const [error, setError] = useState<string | null>(null)
+  // What the user intends to deposit, in base units. Kept out of wrapRecvInfo:
+  // the quote reservation is keyed on that object, so changing it would reserve again.
+  const [amount, setAmount] = useState<bigint>(BigInt(0))
   const [assetSheetOpen, setAssetSheetOpen] = useState(false)
   const [networkSheetOpen, setNetworkSheetOpen] = useState(false)
   const { options: networkOptions, labelFor: networkLabelFor } = useReceiveNetworks(wrapRecvInfo?.assetSymbol ?? '')
@@ -151,6 +165,13 @@ export default function WrapReceive() {
 
   const minAmount = quoteBaseUnits(quote?.min_amount)
   const remainingAmount = quoteBaseUnits(quote?.remaining_amount)
+  // Once the bridge has seen a deposit the address stays visible, so a short
+  // deposit can still be topped up to the minimum before the quote expires.
+  const depositSeen = Boolean(quote?.amount || quote?.deposit_tx_hash)
+  const meetsMinimum = amount > BigInt(0) && amount >= minAmount
+  const awaitingDeposit = quote?.status === 'pending'
+  const showAddress = awaitingDeposit && (meetsMinimum || depositSeen)
+  const askAmount = !depositSeen && (!quote || awaitingDeposit)
 
   if (quote?.status === 'completed') {
     const amount = prettyQuoteAmount(quote.payout_amount, precision)
@@ -308,6 +329,20 @@ export default function WrapReceive() {
               onClick={() => setNetworkSheetOpen(true)}
             />
 
+            {askAmount ? (
+              <InlineAmountInput
+                variant='v2'
+                ariaLabel={t('common.general.amount')}
+                value={Number(amount)}
+                onChange={(value) => setAmount(BigInt(value))}
+                onAssetAmountChange={setAmount}
+                asset={assetSymbol as AssetSymbol}
+                ticker={wrapRecvInfo.ticker}
+                precision={precision}
+                displayValue={centsToUnits(amount, precision)}
+              />
+            ) : null}
+
             {!quote && error === null ? (
               <div role='status'>
                 <Loading simple />
@@ -316,12 +351,23 @@ export default function WrapReceive() {
             ) : null}
             {quote ? (
               <>
-                {/* The address only takes deposits while the quote is open */}
-                {quote.status === 'pending' ? (
+                {/* The address only takes deposits while the quote is open, and
+                    only once the amount to send reaches the minimum */}
+                {showAddress ? (
                   <DepositCard
                     title={t('components.receive.sendToAddress', { ticker: wrapRecvInfo.ticker })}
                     value={quote.treasury}
                   />
+                ) : null}
+                {awaitingDeposit && !showAddress ? (
+                  <Text centered>
+                    {minAmount > BigInt(0)
+                      ? t('common.notifications.wrapService.amountForAddressMin', {
+                          amount: prettyMinAmount(minAmount, precision),
+                          ticker: wrapRecvInfo.ticker,
+                        })
+                      : t('common.notifications.wrapService.amountForAddress')}
+                  </Text>
                 ) : null}
                 <SendInfoBox lines={quoteLines} />
               </>
