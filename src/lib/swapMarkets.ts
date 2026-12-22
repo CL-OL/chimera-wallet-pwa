@@ -3,15 +3,16 @@
  * not own — which registry to ask, which cards ship with the build, and the
  * pre-fee rate the swap composer displays.
  */
-import { BTC_ASSET_ID, discoverMarkets as discover } from '@arkade-os/swap'
+import { BTC_ASSET_ID, discoverMarkets as discover, validatePlan, type PlanError } from '@arkade-os/swap'
 import {
   displayPrice,
   isNetwork,
+  LIMIT_KEYS,
   type DiscoveredMarket,
   type LocalCardInput,
   type OfferPlan,
 } from '@arkade-os/solver-discovery'
-import type { NetworkName } from '@arkade-os/sdk'
+import { isSubdust, type NetworkName } from '@arkade-os/sdk'
 import betaSolverCard from './beta-solver.card.json'
 import bitcoinSolverCard from './bitcoin-solver.card.json'
 import mutinynetSolverCard from './mutinynet-solver.card.json'
@@ -156,4 +157,19 @@ export const preFeeDisplayRate = (plan: OfferPlan): number => {
   })
   const rate = plan.give === 'base' ? Number(num) / Number(den) : Number(den) / Number(num)
   return Number.isFinite(rate) && rate > 0 ? rate : 0
+}
+
+export const validateAssetSwapPlan = (plan: OfferPlan, balance: bigint, dust: bigint): PlanError | undefined => {
+  const error = validatePlan(plan, balance, dust)
+  if (error !== 'side-disabled') return error
+
+  // A directional card uses 0/0 on the deposit side: the solver does not
+  // pay out that asset on this market. Only the payout side needs limits.
+  const { min: depositMin, max: depositMax } = LIMIT_KEYS[plan.give]
+  const { min, max, withinLimits } = plan.limits
+  if (plan.market[depositMin] !== '0' || plan.market[depositMax] !== '0' || !min || !max) return error
+  if (!withinLimits) return plan.receive.atomic < min.atomic ? 'below-min' : 'above-max'
+
+  const btcLeg = plan.deposit.asset.id === BTC_ASSET_ID ? plan.deposit : plan.receive
+  return btcLeg.asset.id === BTC_ASSET_ID && isSubdust(btcLeg.atomic, dust) ? 'below-dust' : undefined
 }

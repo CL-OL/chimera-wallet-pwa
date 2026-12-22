@@ -1,11 +1,67 @@
 import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
-import type { DiscoveredMarket } from '@arkade-os/solver-discovery'
-import { BTC_ASSET_ID } from '@arkade-os/swap'
-import { BUNDLED_CARDS, getSolverOrigin, isBundledPubkey, withWalletAssetIds } from '../../lib/swapMarkets'
+import { planOffer, type DiscoveredMarket } from '@arkade-os/solver-discovery'
+import { BTC_ASSET_ID, QUOTE_OPTIONS } from '@arkade-os/swap'
+import bitcoinSolverCard from '../../lib/bitcoin-solver.card.json'
+import {
+  BUNDLED_CARDS,
+  getSolverOrigin,
+  isBundledPubkey,
+  validateAssetSwapPlan,
+  withWalletAssetIds,
+} from '../../lib/swapMarkets'
 
 const bundledPubkey = (BUNDLED_CARDS[0].card as { discovery_pubkey: string }).discovery_pubkey
+
+describe('validateAssetSwapPlan', () => {
+  const [bid, ask] = bitcoinSolverCard.markets.map((market) =>
+    withWalletAssetIds({
+      ...market,
+      price_feed_schema: { ...market.price_feed_schema, type: 'json' },
+      source: bitcoinSolverCard.name,
+      sourceType: 'local',
+      solver: bitcoinSolverCard.name,
+      discovery_pubkey: bundledPubkey,
+    }),
+  )
+  const dust = BigInt(330)
+
+  it('accepts both directions of the production card within their payout limits', () => {
+    const sell = planOffer({ market: bid, give: 'base', giveAmount: '0.0001', feedValue: '44919', ...QUOTE_OPTIONS })
+    const buy = planOffer({ market: ask, give: 'quote', giveAmount: '5', feedValue: '45827', ...QUOTE_OPTIONS })
+
+    expect(validateAssetSwapPlan(sell, sell.deposit.atomic, dust)).toBeUndefined()
+    expect(validateAssetSwapPlan(buy, buy.deposit.atomic, dust)).toBeUndefined()
+  })
+
+  it('still enforces balance, payout limits, and BTC dust on directional markets', () => {
+    const sell = (giveAmount: string) =>
+      planOffer({ market: bid, give: 'base', giveAmount, feedValue: '44919', ...QUOTE_OPTIONS })
+    const plan = sell('0.0001')
+
+    expect(validateAssetSwapPlan(plan, plan.deposit.atomic - BigInt(1), dust)).toBe('insufficient-balance')
+    expect(validateAssetSwapPlan(plan, plan.deposit.atomic, BigInt(10_001))).toBe('below-dust')
+    for (const [amount, error] of [['0.000001', 'below-min'], ['1', 'above-max']]) {
+      const outsideLimits = sell(amount)
+      expect(validateAssetSwapPlan(outsideLimits, outsideLimits.deposit.atomic, dust)).toBe(error)
+    }
+  })
+
+  it('rejects a disabled payout side and enforces a configured deposit limit', () => {
+    const reverse = planOffer({ market: bid, give: 'quote', giveAmount: '5', feedValue: '44919', ...QUOTE_OPTIONS })
+    expect(validateAssetSwapPlan(reverse, reverse.deposit.atomic, dust)).toBe('side-disabled')
+
+    const bounded = planOffer({
+      market: { ...bid, min_base_amount: '20000', max_base_amount: '100000' },
+      give: 'base',
+      giveAmount: '0.0001',
+      feedValue: '44919',
+      ...QUOTE_OPTIONS,
+    })
+    expect(validateAssetSwapPlan(bounded, bounded.deposit.atomic, dust)).toBe('below-min')
+  })
+})
 
 describe('getSolverOrigin', () => {
   it('treats registry markets as registry', () => {
@@ -85,9 +141,9 @@ describe('withWalletAssetIds', () => {
     expect(withWalletAssetIds(market('btc', 'bolt11:bitcoin/slip44:0')).quote_asset.id).toBe('bolt11:bitcoin/slip44:0')
   })
 
-  it('maps every mainnet card asset onto a .env.beta id or BTC', () => {
+  it('maps every production solver asset onto a .env.production id or BTC', () => {
     const read = (file: string) => fs.readFileSync(path.resolve(__dirname, '../../..', file), 'utf8')
-    const ids = new Set([...read('.env.beta').matchAll(/^VITE_ARKADE_[A-Z]+=(\S+)$/gm)].map((m) => m[1]))
+    const ids = new Set([...read('.env.production').matchAll(/^VITE_ARKADE_[A-Z]+=(\S+)$/gm)].map((m) => m[1]))
     ids.add(BTC_ASSET_ID)
     const card = BUNDLED_CARDS.find((c) => c.card && (c.card as { name: string }).name === 'my-solver')!.card as {
       markets: DiscoveredMarket[]
