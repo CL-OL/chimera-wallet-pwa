@@ -5,7 +5,7 @@
   "transports": {
     "nostr": {
       "relays": [
-        "wss://nostr.arkade.sh"
+        "wss://nostr.chimerawallet.com"
       ]
     }
   },
@@ -61,5 +61,5 @@
       "max_quote_amount": "0"
     }
   ],
-  "sig": "4320abb3f01ca6a78470a8189702b042f9b3bcb0c0cad48f5cdef6d8a5e0f550917761e728e56a9377a1db5dc2fc3bf3310fc8aa2ec942e645f8f9c0a5ec3fe2"
+  "sig": "b675afc6da275751323509153d7dbf3699f2f1041e850546f6cb3a3e2b28765360a7194bb7956485447bbcea5a35b60a4e2c35a7e08300be60e02b3afe3bedbf"
 }
