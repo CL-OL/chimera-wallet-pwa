@@ -4,6 +4,7 @@ import { NavigationContext, Pages } from '../../../providers/navigation'
 import { WalletContext } from '../../../providers/wallet'
 import { AspContext } from '../../../providers/asp'
 import { FiatContext } from '../../../providers/fiat'
+import { ConfigContext } from '../../../providers/config'
 import { getEsimSettings, type EsimAsset, type EsimSettings } from '../../../providers/ramp'
 import {
   createEsimOrder,
@@ -23,6 +24,7 @@ import { getUserEmailForBankTransfer } from '../../../lib/kyc'
 import { copyToClipboard } from '../../../lib/clipboard'
 import { showIntercom } from '../../../lib/intercom'
 import { consoleError } from '../../../lib/logs'
+import { prettyFiatAmount } from '../../../lib/format'
 import Header from '../../../components/Header'
 import Content from '../../../components/Content'
 import Padded from '../../../components/Padded'
@@ -43,6 +45,14 @@ type View = { name: 'list' } | { name: 'buy' } | { name: 'order'; token: string 
 
 const ASSET_LABELS: Record<EsimAsset, string> = { 'ARK-BTC': 'Bitcoin', 'USDT-CX': 'USDT' }
 const DECIMALS: Record<EsimAsset, number> = { 'ARK-BTC': 8, 'USDT-CX': 6 }
+
+// silent.link's coverage and rates, for the user to check before buying
+const ESIM_RATES_URL = 'https://silent.link/rates'
+const openRates = () => window.open(ESIM_RATES_URL, '_blank', 'noopener,noreferrer')
+
+// Currencies FiatContext can convert from; anything else would be read as the
+// user's own currency, so it isn't converted.
+const CONVERTIBLE = ['USD', 'EUR', 'CHF']
 
 const formatDate = (ms: number) => new Date(ms).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
@@ -132,11 +142,10 @@ export default function AppEsims() {
           </FlexCol>
         </Padded>
       </Content>
-      {canBuy ? (
-        <ButtonsOnBottom>
-          <Button label={t('apps.esims.buyEsim')} onClick={() => setView({ name: 'buy' })} />
-        </ButtonsOnBottom>
-      ) : null}
+      <ButtonsOnBottom>
+        {canBuy ? <Button label={t('apps.esims.buyEsim')} onClick={() => setView({ name: 'buy' })} /> : null}
+        <Button secondary label={t('apps.esims.moreInfo')} onClick={openRates} />
+      </ButtonsOnBottom>
     </>
   )
 }
@@ -183,34 +192,49 @@ function BuyEsim({
   const { t } = useTranslation()
   const { aspInfo } = useContext(AspContext)
   const { balance, assetBalances } = useContext(WalletContext)
-  const { toCurrency, fromCurrency } = useContext(FiatContext)
+  const { toCurrency, fromCurrency, toFiat } = useContext(FiatContext)
+  const { config } = useContext(ConfigContext)
   const assets = payableAssets(settings)
   const [asset, setAsset] = useState<EsimAsset>(assets[0] ?? 'ARK-BTC')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
   const price = Number(settings?.price ?? 0)
+  // Ramp prices eSIMs in USD; the price is always shown in its own currency
+  const priceCurrency = (settings?.fiat_currency ?? 'USD').toUpperCase()
+  const convertible = CONVERTIBLE.includes(priceCurrency)
+  // The same price in the currency the user picked in settings, when it differs (0 = unknown)
+  const priceInUserFiat = convertible && config.fiat !== priceCurrency ? toFiat(fromCurrency(price, priceCurrency)) : 0
+
+  // How many of the price's currency one USD (≈ one USDT) is worth, or 0 if unknown
+  const perUsd = useMemo(() => {
+    if (priceCurrency === 'USD') return 1
+    if (!convertible) return 0
+    const inPrice = toCurrency(100_000_000, priceCurrency)
+    const usd = toCurrency(100_000_000, 'usd')
+    return inPrice && usd ? inPrice / usd : 0
+  }, [priceCurrency, convertible, toCurrency])
 
   // Rough check before reserving an eSIM: the exact amount comes with the order
   const shortOfFunds = useMemo(() => {
     if (asset === 'ARK-BTC') {
-      const needed = fromCurrency(price, 'eur')
+      const needed = convertible ? fromCurrency(price, priceCurrency) : 0
       return needed > 0 && balance < needed
     }
+    if (!perUsd) return false
     const id = getWrappedAssetId('USDT')
     const held = assetBalances.find((a) => a.assetId === id)?.amount ?? 0
-    return Number(held) / 10 ** DECIMALS['USDT-CX'] < price
-  }, [asset, price, balance, assetBalances, fromCurrency])
+    return (Number(held) / 10 ** DECIMALS['USDT-CX']) * perUsd < price
+  }, [asset, price, priceCurrency, convertible, perUsd, balance, assetBalances, fromCurrency])
 
-  // EUR value of an amount, to refuse an order asking clearly more than the price
-  const valueInEur = useCallback(
+  // Value of an amount in the price's currency, to refuse an order asking clearly more than the price
+  const valueInPriceCurrency = useCallback(
     (a: EsimAsset, units: bigint): number => {
-      if (a === 'ARK-BTC') return toCurrency(Number(units), 'eur')
-      const eur = toCurrency(100_000_000, 'eur')
-      const usd = toCurrency(100_000_000, 'usd')
-      return eur && usd ? (Number(units) / 10 ** DECIMALS['USDT-CX']) * (eur / usd) : 0
+      if (!convertible) return 0
+      if (a === 'ARK-BTC') return toCurrency(Number(units), priceCurrency)
+      return (Number(units) / 10 ** DECIMALS['USDT-CX']) * perUsd
     },
-    [toCurrency],
+    [convertible, priceCurrency, perUsd, toCurrency],
   )
 
   const create = async () => {
@@ -221,7 +245,7 @@ function BuyEsim({
         asset,
         email: getUserEmailForBankTransfer(),
         signerPubkey: aspInfo.signerPubkey,
-        valueInEur,
+        valueInPriceCurrency,
         price,
       })
       onCreated(esim.token)
@@ -241,8 +265,11 @@ function BuyEsim({
             <ErrorMessage error={Boolean(error)} text={error} />
             <FlexCol gap='0.5rem'>
               <Text big bold>
-                {settings?.price} {settings?.fiat_currency}
+                {settings ? `${settings.price} ${priceCurrency}` : ''}
               </Text>
+              {priceInUserFiat > 0 ? (
+                <TextSecondary>≈ {prettyFiatAmount(priceInUserFiat, config.fiat)}</TextSecondary>
+              ) : null}
               <TextSecondary>{t('apps.esims.buyText')}</TextSecondary>
             </FlexCol>
             {assets.length > 1 ? (
@@ -270,6 +297,7 @@ function BuyEsim({
           disabled={busy || shortOfFunds || !settings}
           loading={busy}
         />
+        <Button secondary label={t('apps.esims.moreInfo')} onClick={openRates} />
       </ButtonsOnBottom>
     </>
   )
