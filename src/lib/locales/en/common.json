@@ -67,6 +67,8 @@
             "networkFee": "Network fee: {{amount}} {{ticker}}",
             "minAmount": "Minimum deposit: {{amount}} {{ticker}}",
             "remaining": "Send {{amount}} {{ticker}} more to reach the minimum",
+            "amountForAddress": "Enter the amount you'll send to see the deposit address",
+            "amountForAddressMin": "Enter at least {{amount}} {{ticker}} to see the deposit address",
             "payout": "You receive: {{amount}} {{ticker}}",
             "getDepositAddress": "Get deposit address",
             "pending": "Waiting for your deposit...",

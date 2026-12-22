@@ -62,11 +62,11 @@ describe('bundled solver cards', () => {
 
   it('offers the mainnet asset-swap markets from the bitcoin card beside the Lightning market', async () => {
     const markets = await bundledMarkets('bitcoin')
+    // The Typhoon card's two one-way BTC/USDT markets, then the Lightning one
     expect(markets.map((m) => m.base_asset.ticker + '/' + m.quote_asset.ticker).sort()).toEqual([
-      '28a0194e/BTC',
-      '28a0194e/d4e095d6',
       'BTC/BTC',
-      'BTC/d4e095d6',
+      'BTC/USDT',
+      'BTC/USDT',
     ])
     // Only the beta card's market is a Lightning corridor: the asset markets
     // must not shadow it.

@@ -1,0 +1,230 @@
+{
+  "carousel": {
+    "error": "useCarousel は <Carousel /> 内で使用する必要があります",
+    "previous": "前のスライド",
+    "next": "次のスライド"
+  },
+  "chart": {
+    "error": "useChart は <ChartContainer /> 内で使用する必要があります"
+  },
+  "command": {
+    "command": "コマンドパレット",
+    "search": "実行するコマンドを検索..."
+  },
+  "pagination": {
+    "previous": "前へ",
+    "goPrev": "前のページへ移動",
+    "next": "次へ",
+    "goNext": "次のページへ移動",
+    "more": "他のページ"
+  },
+  "sidebar": {
+    "sidebar": "サイドバー",
+    "error": "useSidebar は SidebarProvider 内で使用する必要があります。",
+    "mobile": "モバイル用サイドバーを表示します",
+    "toggle": "サイドバーの切り替え"
+  },
+  "alert": {
+    "protectPass": "パスワードでウォレットを保護する"
+  },
+  "announcements": {
+    "intro": "新登場：",
+    "whatDo": "できること：",
+    "try": "{{title}}を試す",
+    "later": "後で行う",
+    "lendaMess": "ビットコインを担保にローンを利用。最短2分でUSDCまたはUSDTを受け取れます。",
+    "chooseLoan": "ローンを選択",
+    "chooseLoanDescr": "提示されたオファーから希望の条件を選ぶか、独自のローンリクエストを投稿してください。最適なマッチングをお探しします。",
+    "lock": "ビットコインをロックする",
+    "lockDescr": "借入額を上回る価値のビットコインを担保としてロックします。必要な資金を受け取っている間も、ビットコインは安全に保管されます。",
+    "rcv": "資金を受け取る",
+    "rcvDescr": "銀行振込、ステーブルコイン（USDT/USDC）、VISAカードなど、ご希望の方法で即座に借入金を受け取れます。",
+    "satoraMessage": "ビットコインをUSDCまたはUSDTに即座にスワップ。",
+    "swapStable": "ステーブルコインにスワップ",
+    "swapDescr": "ネイティブBTCをEthereumおよびPolygon上のUSDTまたはUSDCにスワップ。",
+    "atomic": "トラストレスなアトミックスワップ",
+    "atomicDescr": "スワップが開始されると、双方がスマートコントラクトに資金をロックします。スワップは完全に完了するか、双方に全額返金されるかのいずれかになります。",
+    "selfCust": "自己管理型",
+    "selfCustDescr": "Satoraは完全なセルフカストディアルです。あなたの鍵は、あなたのコイン。",
+    "nostrBack": "Nostrバックアップ",
+    "nostrMsg": "Nostrにバックアップ",
+    "backSett": "バックアップ設定",
+    "backMsg": "Chimeraウォレットの設定をNostrに安全にバックアップできます。",
+    "secure": "セキュリティ",
+    "secureMsg": "すべてのバックアップは暗号化され、Nostrネットワーク上に安全に保存されます。"
+  },
+  "assetCard": {
+    "name": "アセット名"
+  },
+  "assetNet": {
+    "rcvArk": "Arkadeで直接受け取る",
+    "sendArk": "Arkadeで直接送金",
+    "depFrom": "{{name}}から入金",
+    "withdrawTo": "{{name}}へ出金",
+    "arkNet": "Arkadeネットワーク",
+    "select": "ネットワークを選択",
+    "net": "ネットワーク",
+    "selectAsset": "アセットを選択",
+    "ass": "アセット"
+  },
+  "balance": {
+    "wallet": "ウォレット残高"
+  },
+  "bankDet": {
+    "req": "必須",
+    "iban": "IBAN",
+    "bicSwift": "BIC / SWIFTコード",
+    "benef": "受取人",
+    "name": "銀行名 ",
+    "accNum": "口座番号",
+    "routeNum": "ルーティングナンバー",
+    "benefAdd": "受取人住所",
+    "bankAdd": "銀行住所",
+    "refCode": "参照コード（必須）",
+    "refCodeLabel": "参照コード",
+    "mustIncl": "正しく処理を行うため、銀行振込の備考欄（通信欄）にこの参照コードを必ずご記入ください。",
+    "change": "変更",
+    "selTrans": "送金方法を選択",
+    "selCurr": "通貨を選択"
+  },
+  "bankVal": {
+    "kycReq": "KYC必須",
+    "val": "検証",
+    "complVer": "本人確認を完了する"
+  },
+  "bootErr": {
+    "retry": "再試行",
+    "continue": "このまま続行"
+  },
+  "checkList": {
+    "pass": "強力なパスワードを設定してください："
+  },
+  "details": {
+    "addr": "アドレス",
+    "arkNote": "Arknote",
+    "inv": "インボイス",
+    "swapId": "スワップID",
+    "dest": "送金先",
+    "transId": "トランザクションID",
+    "assId": "アセットID",
+    "dir": "種別",
+    "ty": "タイプ",
+    "stat": "ステータス",
+    "when": "日時",
+    "date": "日付",
+    "exp": "有効期限",
+    "am": "金額",
+    "netFee": "ネットワーク手数料",
+    "total": "合計"
+  },
+  "empty": {
+    "noAss": "アセットはまだありません",
+    "import": "アセットをインポートまたはミントして始めましょう。",
+    "noVirt": "利用可能なバーチャルコインはありません",
+    "genImp": "続行するにはコインを生成またはインポートしてください",
+    "noLogs": "利用可能なログはありません",
+    "useApp": "アプリを使用するとログが生成されます。",
+    "noSwap": "スワップはまだありません",
+    "swapHist": "スワップを開始すると、ここにスワップ履歴が表示されます。",
+    "noTrans": "トランザクションはまだありません",
+    "makeTrans": "取引を行って始めましょう。"
+  },
+  "errorBoundary": {
+    "somethingWrong": "問題が発生しました",
+    "unexpError": "アプリで予期しないエラーが発生しました。",
+    "reloadPrompt": "続行するには再読み込みしてください。",
+    "reload": "再読み込み"
+  },
+  "expandAddr": {
+    "btc": "BTCアドレス",
+    "ark": "Arkadeアドレス",
+    "light": "Lightningアドレス"
+  },
+  "installBanner": {
+    "addChimera": "CHIMERAをホーム画面に追加"
+  },
+  "needsPass": {
+    "passkeyNF": "このデバイスでパスキーが見つかりませんでした。シークレットフレーズを使用してウォレットを復元してください。",
+    "tryAgain": "もう一度試す",
+    "restorePhrase": "シークレットフレーズから復元",
+    "unlockBio": "生体認証でロック解除",
+    "insPass": "パスワードを入力",
+    "pass": "パスワード",
+    "unlock": "ウォレットのロックを解除",
+    "forgot": "パスワードをお忘れですか？秘密鍵から復元",
+    "passkeyNFText": "パスキーが見つかりません",
+    "pkText": "このデバイスでパスキーが見つかりませんでした。シークレットフレーズを使用してウォレットを復元する必要があります。",
+    "welcome": "おかえりなさい",
+    "unlockPk": "続行するにはパスキーでロックを解除してください",
+    "passkeyMismatch": "そのパスキーはこのウォレットと一致しません。"
+  },
+  "newPass": {
+    "passwordMatch": "パスワードが一致しません",
+    "save": "パスワードを保存",
+    "charMin": "8文字以上",
+    "num": "数字を1つ以上含む",
+    "special": "特殊文字を1つ以上含む",
+    "pass": " パスワード",
+    "confirm": "パスワードを再入力"
+  },
+  "onboarding": {
+    "takeBack": "自分の資産を、自分の手に。"
+  },
+  "pillNav": {
+    "card": "カード",
+    "trade": "トレード",
+    "apps": "アプリ",
+    "settings": "設定"
+  },
+  "reminder": {
+    "googleCal": "Google カレンダー",
+    "appleCal": "Apple カレンダー ",
+    "outlook": "Outlook"
+  },
+  "scanner": {
+    "camera": "カメラを利用できません",
+    "cancel": "キャンセル"
+  },
+  "stakingBanner": {
+    "title": "ChimeraトークンのTGEに備えよう",
+    "descr": "CEXTをロックして、報酬が増えていくのを実感しましょう。最大年利15%のリターンが、ウォレットに直接CEXTで支払われます。",
+    "live": "公開中！",
+    "launch": "公開まであと",
+    "joinComm": "コミュニティに参加"
+  },
+  "assetTrust": {
+    "unverified": "未認証",
+    "notice": "このアセットはChimeraの認証済みリストに含まれていません。誰でも任意の名前でトークンを作成できるため、送信者または発行元にアセットIDを確認してください。",
+    "assetId": "アセットID"
+  },
+  "note": {
+    "title": "メモ",
+    "add": "メモを追加",
+    "edit": "メモを編集",
+    "save": "メモを保存",
+    "clear": "メモを削除",
+    "txPlaceholder": "この取引のメモを追加"
+  },
+  "send": {
+    "selectNetwork": "送金ネットワークを選択",
+    "search": "検索",
+    "transferTime": "送金時間",
+    "feesAmount": "手数料",
+    "step": "ステップ {{current}} / {{total}}"
+  },
+  "receive": {
+    "selectNetwork": "入金ネットワークを選択",
+    "sendToAddress": "このアドレスに{{ticker}}を送金",
+    "paste": "貼り付け",
+    "edit": "編集",
+    "senderHint": "このアドレスは入金の識別に利用されます。入金用アドレスは次のステップで表示されます。"
+  },
+  "networkNames": {
+    "ark": "Arkade",
+    "arkSelected": "Arkade",
+    "nativeChain": "ネイティブチェーン",
+    "lightning": "Lightning Network",
+    "bank": "銀行振込",
+    "chain": "{{name}}ネットワーク"
+  }
+}

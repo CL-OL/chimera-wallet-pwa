@@ -255,14 +255,15 @@ export const createEsimOrder = async ({
   asset,
   email,
   signerPubkey,
-  valueInEur,
+  valueInPriceCurrency,
   price,
 }: {
   asset: EsimAsset
   email: string
   signerPubkey: string
-  /** EUR value of an amount of `asset` in base units, or 0 if unknown. */
-  valueInEur: (asset: EsimAsset, units: bigint) => number
+  /** Value of an amount of `asset` in base units, in the price's currency, or 0 if unknown. */
+  valueInPriceCurrency: (asset: EsimAsset, units: bigint) => number
+  /** The eSIM price, in ramp's `fiat_currency` (USD). */
   price: number
 }): Promise<StoredEsim> => {
   const view = await purchaseEsim({ asset, email, ...signEsimProof('esim-purchase') })
@@ -274,7 +275,7 @@ export const createEsimOrder = async ({
   if (serverPubKey !== signerPubkey.slice(-64).toLowerCase()) {
     throw new Error('The payment address belongs to a different Arkade server')
   }
-  const value = valueInEur(asset, esimAmountUnits(esim))
+  const value = valueInPriceCurrency(asset, esimAmountUnits(esim))
   if (value > price * 1.1) throw new Error('The amount asked is more than the eSIM is worth. Please contact support.')
   return esim
 }

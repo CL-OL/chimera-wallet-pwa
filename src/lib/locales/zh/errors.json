@@ -1,0 +1,203 @@
+{
+  "funds": {
+    "insufficient": "资金不足",
+    "insufficientExtra": "资金不足，您只有 {{balance}} 个比特币",
+    "insufficientFees": "资金不足以支付费用"
+  },
+  "LNURL": {
+    "below": "低于 LNURL 最低限额的金额",
+    "above": "超出 LNURL 最大限额的金额",
+    "funds": "LNURL资金不足",
+    "fetch": "无法获取 LNURL 条件",
+    "address": "地址或 LNURL 无效"
+  },
+  "satoshi": {
+    "minimum": "金额低于 1 聪",
+    "minLimit": "金额低于最低限额",
+    "maxLimit": "超出最高限额的金额",
+    "invoiceAmount": "发票必须包含金额。"
+  },
+  "network": {
+    "below": "低于网络费用的金额",
+    "tooLow": "金额太低，不足以支付网络费用"
+  },
+  "general": {
+    "server": "服务器无法访问",
+    "missingAddress": "缺少地址",
+    "missingAsset": "缺失的资产金额",
+    "missingAmount": "缺失金额",
+    "missingAssetList": "缺失资产清单",
+    "missingTotal": "缺少总金额",
+    "missingSats": "缺失的聪数"
+  },
+  "send": {
+    "unwrap": {
+      "belowMinimum": "最小解包金额为 {{amount}} {{ticker}}"
+    },
+    "bitcoin": {
+      "address": "所选方法需要比特币地址",
+      "type": "所选方法需要不同的地址类型",
+      "lnurl": "所选方法不支持 LNURL"
+    },
+    "arkade": {
+      "address": "所选方法需要一个 Arkade 地址",
+      "type": "所选方法需要不同的地址类型",
+      "server": "Arkade服务器无法连接",
+      "lnurl": "LNURL 不支持 Arkade 付款",
+      "addressReceiveLnurl": "从 LNURL 收到的 Arkade 地址无效",
+      "assets": "资产只能发送到 Arkade 地址",
+      "serverKeyMiss": "这个 Arkade 地址位于不同的网络上。请向收款人索取与您钱包网络匹配的地址。"
+    },
+    "lightning": {
+      "address": "所选方法需要 Lightning 发票地址",
+      "type": "所选方法需要不同的地址类型"
+    },
+    "bank": {
+      "transfer": "银行转账由转账功能处理。",
+      "ibanName": "请输入您的IBAN账号和账户持有人姓名",
+      "bicSwift": "请输入您的BIC/SWIFT代码、账户持有人姓名和账号",
+      "accountRouting": "请输入您的账号和路由号码",
+      "invalidTransfer": "无效的转账方式",
+      "insufficientBalance": "余额不足。您需要约 {{required}} {{asset}} 个资产，但目前只有 {{balance}} {{asset}} 个资产。",
+      "priceUnavailable": "无法获取 {{asset}} 的价格。请稍后再试。",
+      "needsBtcForChange": "出售部分资产需要使用 {{sats}} 聪的比特币来持有您保留的资产。您可以添加少量比特币，也可以全部出售。",
+      "failedWithdrawal": "创建提款订单失败"
+    },
+    "wallet": {
+      "notReady": "钱包尚未准备就绪",
+      "notConfigured": "提现钱包未配置"
+    },
+    "parsing": {
+      "bip21": "无法解析 BIP21 URI",
+      "recipientAddress": "无效的收件人地址",
+      "amountMismatch": "此付款请求不一致：金额与 Lightning 发票不符。请要求收款人重新开具发票。"
+    },
+    "chain": {
+      "on": "不允许进行链上发送",
+      "off": "不允许发送链下消息",
+      "self": "无法发送给自己",
+      "invalidAddress": "请输入有效的 {{chain}} 地址"
+    },
+    "general": {
+      "errorSend": "发送交易时出错"
+    }
+  },
+  "receive": {
+    "general": {
+      "offChain": "无法获取链下地址",
+      "boarding": "无法获取登机地址",
+      "destination": "无法获取目标地址",
+      "kycReq": "需要进行KYC验证",
+      "amount": "无效金额",
+      "faucetFail": "水龙头故障",
+      "pendingSwap": "创建反向交换失败",
+      "reverseSwap": "创建反向交换失败",
+      "getAddress": "获取地址失败：{{address}}"
+    },
+    "bank": {
+      "failedOrderExtra": "订单创建失败 - 未返回订单",
+      "failedOrderSimple": "创建订单失败",
+      "failedDeposit": "创建存款订单失败",
+      "noOrderInfo": "暂无订单信息",
+      "failedLoad": "订单加载失败",
+      "failedRefresh": "刷新订单失败"
+    },
+    "wrapService": {
+      "failedWrapQuote": "创建换行报价失败"
+    }
+  },
+  "initialisation": {
+    "arkadeUnreachable": "Arkade 服务器无法连接。请检查“设置”→“Arkade 服务器”。",
+    "invalidPass": "密码无效",
+    "unlockTimeout": "解锁超时，请重试。"
+  },
+  "backup": {
+    "nostrFail": "Nostr备份失败"
+  },
+  "biometric": {
+    "failedDisable": "禁用生物识别功能失败，请重试。",
+    "failedEnable": "生物识别功能启用失败，请重试。"
+  },
+  "delegates": {
+    "invalidPubkey": "无效的预期服务器公钥",
+    "unableConnect": "无法连接",
+    "invalidResponse": "无效的委托响应",
+    "missingFee": "缺少代表费",
+    "invalidFee": "无效的代表费",
+    "negativeFee": "代表费不能为负数。",
+    "missingPubkey": "缺少委托公钥",
+    "invalidPubkeySize": "无效的委托公钥大小",
+    "invalidPubkeyHex": "无效的委托公钥十六进制",
+    "missingAddress": "缺少委托地址",
+    "invalidAddress": "无效的委托地址",
+    "invalidServerKey": "无效的委托服务器密钥",
+    "invalidJSONResp": "代理响应中的 JSON 无效"
+  },
+  "password": {
+    "failedUpdate": "密码更新失败"
+  },
+  "server": {
+    "same": "同一服务器",
+    "unableConnect": "无法连接"
+  },
+  "support": {
+    "notConfigured": "客服聊天功能尚未配置。",
+    "failedLoad": "客服聊天窗口加载失败",
+    "unavailable": "无法使用"
+  },
+  "verification": {
+    "failedAuth": "身份验证失败，请重试。",
+    "failedVerif": "验证初始化失败，请重试。",
+    "email": "请输入有效的电子邮件地址。",
+    "failedEmailSend": "验证邮件发送失败，请重试。",
+    "failedEmailResend": "重新发送验证邮件失败，请重试。"
+  },
+  "vtxo": {
+    "failedFetch": "获取金币失败"
+  },
+  "addressBook": {
+    "enterAdd": "请输入地址",
+    "invalidAdd": "无效的 {{name}}",
+    "contactName": "请输入联系人姓名"
+  },
+  "assets": {
+    "positive": "金额必须为正数",
+    "idNF": "资产 ID 为必填项",
+    "balance": "不能烧掉超过您余额的金额（{{amount}} {{tick}}）",
+    "idHex": "资产 ID 必须是 68 个字符的十六进制字符串。",
+    "assNF": "未找到资产",
+    "range": "小数必须是介于 0 和 {{max}} 之间的整数"
+  },
+  "lendasat": {
+    "walletNot": "钱包未初始化",
+    "unableSending": "无法发送比特币",
+    "unsuppAddress": "不支持的地址 {{addr}}",
+    "unableSendNonBtc": "无法发送非比特币资产",
+    "unableFiat": "无法发送法币",
+    "arkAddrLoad": "Arkade 地址尚未加载",
+    "boardAddrLoad": "登机地址尚未加载",
+    "unsuppAddr": "不支持的地址类型：{{addr}}",
+    "unkownAddr": "未知地址类型：{{addr}}",
+    "npubSupp": "不支持 Npubs。"
+  },
+  "satora": {
+    "satora": "佐多拉",
+    "addressType": "地址类型不受支持",
+    "arkAddr": "Arkade 地址尚未加载",
+    "walletNot": "钱包未初始化",
+    "invalidAm": "无效金额",
+    "unableSending": "无法发送比特币",
+    "unsuppAddress": "不支持的地址 {{addr}}",
+    "notSat": "Satora 未实现"
+  },
+  "swap": {
+    "noInfo": "暂无订单信息",
+    "failedLoad": "订单加载失败",
+    "failedRefresh": "刷新订单失败",
+    "failedCreate": "创建订单失败",
+    "failedAss": "资源加载失败",
+    "valAm": "请输入有效金额",
+    "kycVer": "金额超过 1000 欧元需要进行 KYC 验证。",
+    "destAddr": "无法获取目标地址"
+  }
+}

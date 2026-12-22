@@ -1,0 +1,69 @@
+{
+  "key": {
+    "savePhrase": "保存您的恢复短语",
+    "saveKey": "保存您的私钥",
+    "mnemonicWarning": "这是在其他浏览器或设备上恢复钱包的唯一方法。请将其保存在安全的地方——例如密码管理器、加密笔记或妥善记录下来。",
+    "keyWarning": "这是你的私钥。请将其保存在安全的地方——例如密码管理器、加密笔记或妥善记录下来。",
+    "mnemonicSafe": "妥善保管您的恢复短语",
+    "keySafe": "妥善保管您的私钥。",
+    "privacyWarning": "不要与任何人分享",
+    "lossWarning": "如果丢了就找不回来了。",
+    "hideKey": "隐藏私钥",
+    "revealKey": "公开私钥",
+    "hidePhrase": "隐藏短语",
+    "revealPhrase": "揭示短语",
+    "copyPhrase": "复制恢复短语",
+    "copykey": "复制私钥",
+    "saved": "我已经保存了——前往钱包"
+  },
+  "warning": {
+    "important": "重要警告",
+    "warning": "⚠ 警告",
+    "lossFunds": "如果您在未备份私钥的情况下向钱包存入资金，您将始终面临资金完全且不可逆转的损失风险。",
+    "nonCustodial": "Chimera Wallet 是一款<bold>完全非托管钱包</bold>。<strongWarning>如果您没有私钥，任何人都无法帮助您找回资金</strongWarning>。",
+    "understood": "我明白了，请继续。",
+    "goBack": "回去"
+  },
+  "biometrics": {
+    "secureWallet": "保护您的钱包。",
+    "enableBioAuth": "启用生物识别认证",
+    "bioAuthUnsupported": "此设备不支持生物识别认证。您需要使用密码解锁钱包。",
+    "fingerFaceAuth": "为了您的安全，请启用生物识别认证，使用指纹或面部识别解锁您的钱包。",
+    "enableBio": "启用生物识别技术",
+    "usePass": "请使用密码代替"
+  },
+  "connection": {
+    "missingCreds": "缺少凭证",
+    "connectionFailed": "连接失败",
+    "serverConnection": "正在连接服务器"
+  },
+  "init": {
+    "createWallet": "创建新钱包",
+    "restoreWallet": "恢复钱包"
+  },
+  "restore": {
+    "invalidPhrase": "无效的恢复短语",
+    "validationUnable": "无法验证私钥格式",
+    "validationUnableSimple": "无法验证密钥格式",
+    "restoringWallet": "恢复钱包...",
+    "pk": "私钥",
+    "recoveryPhraseKey": "恢复短语或私钥",
+    "phraseEntry": "请输入您的 12 个单词的恢复短语，或以“nsec”开头的私钥，或原始十六进制密钥。请勿与任何人分享。",
+    "wordSuggestions": "词语建议",
+    "inputHint": "输入或粘贴您的恢复短语或私钥。",
+    "wordCount_one": "输入了 {{count}} 个单词",
+    "wordCount_other": "输入了 {{count}} 个单词",
+    "wordError": "单词 {{number}} 无法识别。请检查拼写。",
+    "wordCountError": "请输入完整的恢复短语：12、15、18、21 或 24 个字。",
+    "checksumError": "此恢复短语无效。请检查单词及其顺序。",
+    "keyError": "请输入有效的 nsec 私钥或 64 个字符的十六进制私钥。"
+  },
+  "success": {
+    "walletRestore": "钱包已恢复！",
+    "liveWallet": "你的新钱包已上线！",
+    "walletRestoreSucc": "您的钱包已成功恢复，现在可以正常使用。",
+    "walletCreatedSucc": "您的钱包已成功创建，现在可以使用了。",
+    "takeControl": "重新掌控你的财务",
+    "goWallet": "前往钱包"
+  }
+}

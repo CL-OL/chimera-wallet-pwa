@@ -1,0 +1,36 @@
+{
+  "wallet": {
+    "fetchCoins": "捡硬币……",
+    "fetchTrans": "正在获取交易记录...",
+    "updBal": "正在更新余额……",
+    "loadingMeta": "正在加载资产元数据...",
+    "unableLoadWall": "无法加载钱包数据。请检查您的网络连接并重试。",
+    "startWall": "初始钱包……",
+    "migrateData": "数据迁移",
+    "retryConn": "正在重试连接..."
+  },
+  "config": {
+    "statement": "陈述",
+    "stateDescr": "查看您的交易记录和账户明细",
+    "stateInfoTitle": "您的财务概览",
+    "stateInfoDescr": "在一个地方查看所有交易、余额和账户活动的详细报表。",
+    "referral": "转诊",
+    "referralDescr": "邀请好友，赢取奖励",
+    "referralInfoTitle": "什么是推荐计划？",
+    "referralInfoDescr": "您是核心，奖励源源不断！\n\n每位通过您的链接注册的朋友，您都将获得其注册费的 20% 作为奖励——永久有效。\n\n没有上限，没有限制，没有过期时间；奖励持续不断。分享越多，赚得越多。准备好了吗？\n\n复制您的链接，广而告之，奖励滚滚而来！",
+    "giftCard": "礼品卡",
+    "giftCardDescr": "使用比特币购买和兑换礼品卡",
+    "cardReserve": "信用卡预订",
+    "cardReserveDescr": "预订您的 Chimera 借记卡"
+  },
+  "transactions": {
+    "sentAss": "已发送 {{ass}}",
+    "rcvAss": "收到 {{ass}}",
+    "recent": "近期交易",
+    "assets": "资产",
+    "confirmed": "确认的",
+    "pending": "待办的",
+    "failed": "失败的",
+    "copyAddr": "复制 {{title}}"
+  }
+}

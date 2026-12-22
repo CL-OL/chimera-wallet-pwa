@@ -31,6 +31,9 @@
     "missingSats": "Montant en satoshis manquant"
   },
   "send": {
+    "unwrap": {
+      "belowMinimum": "Le montant minimum de unwrap est de {{amount}} {{ticker}}"
+    },
     "bitcoin": {
       "address": "La méthode sélectionnée nécessite une adresse Bitcoin",
       "type": "La méthode sélectionnée nécessite un autre type d'adresse",

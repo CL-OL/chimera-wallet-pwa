@@ -81,6 +81,7 @@
     "benefAdd": "Adresse du bénéficiaire",
     "bankAdd": "Adresse de la banque",
     "refCode": "Code de référence (obligatoire)",
+    "refCodeLabel": "Code de référence",
     "mustIncl": "Vous DEVEZ inclure cette référence dans la description de votre virement bancaire pour qu'il soit traité correctement.",
     "change": "Modifier",
     "selTrans": "Sélectionner la méthode de transfert",
@@ -162,7 +163,7 @@
     "save": "Enregistrer le mot de passe",
     "charMin": "8 caractères minimum",
     "num": "contenir au moins 1 chiffre",
-    "special": "contenir au moins 1 caractère spécial",
+    "special": "contiennent au moins 1 caractère spécial",
     "pass": "Mot de passe",
     "confirm": "Confirmer le mot de passe"
   },
@@ -189,6 +190,41 @@
     "descr": "Verrouillez vos CEXT et regardez vos récompenses augmenter au fil du temps, avec des rendements annuels pouvant atteindre 15 %, versés directement en CEXT dans votre portefeuille.",
     "live": "Disponible dès maintenant !",
     "launch": "Lancement dans",
-    "joinComm": "Rejoindre la communauté"
+    "joinComm": "Rejoignez la communauté"
+  },
+  "assetTrust": {
+    "unverified": "Non vérifié",
+    "notice": "Cet actif ne figure pas dans la liste vérifiée de Chimera. N'importe qui peut créer un jeton portant n'importe quel nom ; confirmez donc l'identifiant de l'actif auprès de l'expéditeur ou de l'émetteur.",
+    "assetId": "ID de l'actif"
+  },
+  "note": {
+    "title": "Note",
+    "add": "Ajouter une note",
+    "edit": "Modifier la note",
+    "save": "Enregistrer la note",
+    "clear": "Supprimer la note",
+    "txPlaceholder": "Ajouter une référence pour cette transaction"
+  },
+  "send": {
+    "selectNetwork": "Sélectionner le réseau d'envoi",
+    "search": "Recherche",
+    "transferTime": "Temps de transfert",
+    "feesAmount": "Montant des frais",
+    "step": "Étape {{current}}/{{total}}"
+  },
+  "receive": {
+    "selectNetwork": "Réseau de dépôts sélectionnés",
+    "sendToAddress": "Envoyer {{ticker}} à cette adresse",
+    "paste": "Coller",
+    "edit": "Modifier",
+    "senderHint": "Nous utilisons cette adresse pour identifier votre dépôt. Vous obtiendrez l'adresse de dépôt à l'étape suivante."
+  },
+  "networkNames": {
+    "ark": "Arkade",
+    "arkSelected": "Arkade",
+    "nativeChain": "Réseau natif",
+    "lightning": "Lightning Network",
+    "bank": "Virement bancaire",
+    "chain": "Réseau {{name}}"
   }
 }

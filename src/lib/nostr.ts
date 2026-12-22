@@ -25,6 +25,11 @@ const nostrAppName = 'arkade_backup'
  * are copied to the relays above once (lib/backup.ts::migrateLegacyBackups).
  * Remove one only once its users have had time to open the app and be copied:
  * whatever it alone still holds is hidden after that.
+ *
+ * A relay listed in both is only read, never written to. The Arkade relay is
+ * one: it is the Typhoon solver's relay (its card carries it, see
+ * bitcoin-solver.card.json), and Chimera's own data (settings, address book,
+ * solver cards, eSIMs) is written to Chimera's relay alone.
  */
 export const parseNostrRelays = (value: string | undefined): string[] =>
   (value ?? '')
@@ -32,9 +37,18 @@ export const parseNostrRelays = (value: string | undefined): string[] =>
     .map((relay) => relay.trim())
     .filter((relay) => /^wss?:\/\/\S+$/i.test(relay))
 
+/** The relays backups are written to: `VITE_NOSTR_RELAYS` minus any listed as read-only. */
+export const getWritableNostrRelays = (env: {
+  VITE_NOSTR_RELAYS?: string
+  VITE_NOSTR_LEGACY_RELAYS?: string
+}): string[] => {
+  const readOnly = new Set(parseNostrRelays(env.VITE_NOSTR_LEGACY_RELAYS).map(normalizeRelay))
+  return parseNostrRelays(env.VITE_NOSTR_RELAYS).filter((r) => !readOnly.has(normalizeRelay(r)))
+}
+
 export const getNostrRelays = (): string[] => {
-  const relays = parseNostrRelays(import.meta.env.VITE_NOSTR_RELAYS)
-  if (!relays.length) throw new Error('VITE_NOSTR_RELAYS is not set')
+  const relays = getWritableNostrRelays(import.meta.env)
+  if (!relays.length) throw new Error('VITE_NOSTR_RELAYS has no relay to write backups to')
   return relays
 }
 
@@ -44,7 +58,9 @@ export const getLegacyNostrRelays = (writeRelays: string[] = getNostrRelays()): 
   return parseNostrRelays(import.meta.env.VITE_NOSTR_LEGACY_RELAYS).filter((r) => !writing.has(normalizeRelay(r)))
 }
 
-const normalizeRelay = (url: string) => url.trim().replace(/\/+$/, '').toLowerCase()
+function normalizeRelay(url: string): string {
+  return url.trim().replace(/\/+$/, '').toLowerCase()
+}
 
 const CONNECT_TIMEOUT_MS = 10_000
 const PAGE_TIMEOUT_MS = 15_000

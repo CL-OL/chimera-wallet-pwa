@@ -5,6 +5,15 @@
   "accountName": "Nom du titulaire du compte",
   "accountNumber": "Numéro de compte",
   "routingNumber": "Code de routage",
+  "bankFields": {
+    "iban": "IBAN",
+    "bicSwift": "BIC/SWIFT",
+    "country": "Pays (code ISO)",
+    "streetName": "Nom de la rue",
+    "buildingNumber": "Numéro de rue",
+    "townName": "Ville",
+    "postCode": "Code Postal"
+  },
   "orderHistory": "Voir l’historique des commandes",
   "notifications": {
     "send": {
@@ -24,6 +33,9 @@
     },
     "unwrapService": {
       "availableBalance": "{{amount}} {{ticker}} disponibles",
+      "minAmount": "Minimum : {{amount}} {{ticker}}",
+      "belowMinimum": "Inférieur au minimum.",
+      "networkFee": "Frais de réseau : {{amount}} {{ticker}}",
       "confirming": "Dépôt envoyé, en attente de confirmation…",
       "pending": "En attente de votre dépôt Arkade…",
       "deposited": "Dépôt détecté, confirmation en cours…",
@@ -48,7 +60,12 @@
       "rcvViaChain": "Recevoir {{ticker}} via {{name}}",
       "expiry": "Envoyez {{ticker}} sur {{name}} à l’adresse ci-dessous. Atteignez le minimum avant l’expiration de la cotation : les dépôts partiels ne sont pas remboursés après expiration.",
       "depositDetected": "Dépôt détecté : {{amount}} {{ticker}}",
-      "bridgeFee": "Frais de pont : {{amount}} {{ticker}}",
+      "feeRate": "Frais de service : {{rate}} %",
+      "serviceFee": "Frais de service ({{rate}} %) : {{amount}} {{ticker}}",
+      "networkFee": "Frais de réseau : {{amount}} {{ticker}}",
+      "minAmount": "Dépôt minimum : {{amount}} {{ticker}}",
+      "remaining": "Envoyez {{amount}} {{ticker}} de plus pour atteindre le minimum",
+      "payout": "Vous recevez : {{amount}} {{ticker}}",
       "getDepositAddress": "Obtenir une adresse de dépôt",
       "pending": "En attente de votre dépôt...",
       "deposited": "Dépôt détecté, confirmation en cours…",
@@ -97,6 +114,7 @@
     }
   },
   "general": {
+    "close": "Fermer",
     "unavailableApp": "Cette application n'est pas encore disponible.",
     "checkBack": "Veuillez revenir plus tard.",
     "thirdParty": "Applications tierces",
@@ -111,6 +129,7 @@
     "continue": "Continuer",
     "success": "Succès",
     "receive": "Recevoir",
+    "sent": "Envoyé",
     "received": "Reçu",
     "fauceting": "Faucet en cours",
     "faucet": "Faucet",
@@ -134,6 +153,7 @@
     "wallet": "Portefeuille",
     "unkown": "Inconnu",
     "unconfirmed": "Non confirmé",
+    "confirm": "confirmer",
     "settled": "Réglé",
     "expired": "Expiré",
     "expires": "Expire",
@@ -148,6 +168,7 @@
     "coinControl": "Contrôle des pièces",
     "delegates": "Délégués",
     "contracts": "Contrats",
+    "solvers": "Solveurs",
     "recoveryPhrase": "Phrase de récupération",
     "pk": "Clé privée",
     "backup": "Sauvegarde",
@@ -175,19 +196,16 @@
     "change": "Modifier",
     "back": "Retour",
     "next": "Suivant",
-
     "wallets": {
       "unlockWallet": "Déverrouillage du portefeuille...",
       "loadData": "Chargement des données du portefeuille..."
     },
-
     "directions": {
       "arkade": "Paiement dans Arkade",
       "lightningSwap": "Conversion vers Lightning",
       "lightningPay": "Paiement vers Lightning",
       "mainnetPay": "Paiement vers le réseau principal"
     },
-
     "bank": {
       "orderHistory": "Historique des commandes",
       "noOrders": "Aucune commande pour le moment",
@@ -221,7 +239,6 @@
       "refreshStatus": "Actualiser le statut",
       "newTransfer": "Nouveau transfert"
     },
-
     "notes": {
       "note": "Note",
       "arkNote": "Note Arkade",

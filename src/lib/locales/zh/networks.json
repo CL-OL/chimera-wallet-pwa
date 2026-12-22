@@ -1,0 +1,58 @@
+{
+  "select": "选择网络",
+  "arkade": {
+    "name": "街机",
+    "description": "即时、低手续费的比特币转账"
+  },
+  "lightning": {
+    "name": "闪电",
+    "description": "快速闪电网络支付"
+  },
+  "bitcoin": {
+    "onChain": "原生链",
+    "description": "比特币链上交易"
+  },
+  "bank": {
+    "bank": "银行转账",
+    "description": "传统银行转账"
+  },
+  "browser": {
+    "welcomeMessage": "欢迎来到 Arkade 👾",
+    "compatibilityIssue": "在这个浏览器中无法运行。",
+    "copyLink": "复制以下链接",
+    "openBrowserPrompt": "打开 Safari、Chrome 或您的浏览器",
+    "pastePrompt": "粘贴链接并前往",
+    "copied": "已复制",
+    "excitedCopy": "已复制！",
+    "copyLinkPrompt": "复制链接",
+    "safariShare": "点击 Safari 工具栏中的“分享”图标，然后选择“添加到主屏幕”。",
+    "chromeShare": "点击 Chrome 地址栏中的分享图标，然后点击“添加到主屏幕”。",
+    "firefoxShare": "在 Firefox 浏览器中点击菜单图标，然后选择“添加到主屏幕”。如需完整支持，请在 Safari 浏览器中打开此页面。",
+    "edgeShare": "在 Edge 浏览器中点击菜单图标，然后选择“添加到主屏幕”。如需完整支持，请在 Safari 浏览器中打开此页面。",
+    "defaultShare": "点击分享图标，然后点击“添加到主屏幕”。如需完整支持，请在 Safari 浏览器中打开此页面。",
+    "installDescr": "点击“安装”将 Chimera 添加到您的主屏幕。",
+    "install": "安装"
+  },
+  "transactions": {
+    "viewAll": "查看所有交易",
+    "seeAll": "查看所有交易",
+    "allTransactions": "所有交易",
+    "completeBoarding": "完全登船",
+    "settleTransaction": "结算交易",
+    "settling": "安顿下来……",
+    "processingBoarding": "正在处理您的登机手续……",
+    "settlingTransaction": "交易结算中……",
+    "boardingExpired": "登机交易已过期。",
+    "onchainUnconfirmed": "链上交易尚未确认。请等待确认。",
+    "onboardConfirmed": "链上已确认上线交易。",
+    "boardingAutomatically": "您的存款已在链上确认，并将自动添加到您的钱包中。",
+    "transactionSettledSucc": "交易已成功完成",
+    "resend": "重新发送",
+    "reminder": "添加提醒",
+    "transaction": "交易",
+    "pendingBoarding": "待登机",
+    "preconfirmed": "预先确认",
+    "boarding": "登机",
+    "offchain": "链下"
+  }
+}
