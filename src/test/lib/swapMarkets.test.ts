@@ -145,7 +145,7 @@ describe('withWalletAssetIds', () => {
     const read = (file: string) => fs.readFileSync(path.resolve(__dirname, '../../..', file), 'utf8')
     const ids = new Set([...read('.env.production').matchAll(/^VITE_ARKADE_[A-Z]+=(\S+)$/gm)].map((m) => m[1]))
     ids.add(BTC_ASSET_ID)
-    const card = BUNDLED_CARDS.find((c) => c.card && (c.card as { name: string }).name === 'my-solver')!.card as {
+    const card = BUNDLED_CARDS.find((c) => c.card && (c.card as { name: string }).name === 'typhoon-solver')!.card as {
       markets: DiscoveredMarket[]
     }
     for (const m of card.markets.map(withWalletAssetIds)) {

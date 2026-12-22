@@ -1,7 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { finalizeEvent, generateSecretKey, getPublicKey, Relay, type Event } from 'nostr-tools'
 import { BackupProvider, mergeBackupEvents } from '../../lib/backup'
-import { type BackupEvent, getLegacyNostrRelays, isRelayRefusal, NostrStorage, parseNostrRelays } from '../../lib/nostr'
+import {
+  type BackupEvent,
+  getLegacyNostrRelays,
+  getNostrRelays,
+  isRelayRefusal,
+  NostrStorage,
+  parseNostrRelays,
+} from '../../lib/nostr'
 import {
   AddressBookEntry,
   AddressType,
@@ -131,6 +140,30 @@ describe('Nostr relay config', () => {
     expect(getMissingRequiredConfig()).toContain('VITE_NOSTR_RELAYS')
     vi.unstubAllEnvs()
     expect(getMissingRequiredConfig()).not.toContain('VITE_NOSTR_RELAYS')
+  })
+
+  it('never writes to a relay that is only read from, such as the solver relay', () => {
+    vi.stubEnv('VITE_NOSTR_RELAYS', 'wss://nostr.chimerawallet.com,wss://nostr.arkade.sh/')
+    vi.stubEnv('VITE_NOSTR_LEGACY_RELAYS', 'wss://relay.damus.io,wss://nostr.arkade.sh')
+    expect(getNostrRelays()).toEqual(['wss://nostr.chimerawallet.com'])
+    expect(getLegacyNostrRelays()).toEqual(['wss://relay.damus.io', 'wss://nostr.arkade.sh'])
+    expect(getMissingRequiredConfig()).not.toContain('VITE_NOSTR_RELAYS')
+    vi.unstubAllEnvs()
+  })
+
+  it('blocks startup when every backup relay is read-only', () => {
+    vi.stubEnv('VITE_NOSTR_RELAYS', 'wss://nostr.arkade.sh')
+    vi.stubEnv('VITE_NOSTR_LEGACY_RELAYS', 'wss://nostr.arkade.sh')
+    expect(getMissingRequiredConfig()).toContain('VITE_NOSTR_RELAYS')
+    expect(() => getNostrRelays()).toThrow('no relay to write backups to')
+    vi.unstubAllEnvs()
+  })
+
+  it("writes production backups to Chimera's relay alone, and only reads the Arkade relay", () => {
+    const env = readFileSync(resolve(__dirname, '../../../.env.production'), 'utf8')
+    const value = (key: string) => parseNostrRelays(env.match(new RegExp(`^${key}=(.*)$`, 'm'))?.[1])
+    expect(value('VITE_NOSTR_RELAYS')).toEqual(['wss://nostr.chimerawallet.com'])
+    expect(value('VITE_NOSTR_LEGACY_RELAYS')).toContain('wss://nostr.arkade.sh')
   })
 })
 
