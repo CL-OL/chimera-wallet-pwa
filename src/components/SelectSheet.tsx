@@ -59,7 +59,7 @@ export default function SelectSheet({ isOpen, onClose, onSelect, options, select
                   minHeight: 64,
                   padding: '8px 12px',
                   borderRadius: 20,
-                  border: isSelected ? '2px solid var(--purple-700)' : '1px solid var(--neutral-200)',
+                  border: isSelected ? '2px solid var(--purple-700)' : 'none',
                   backgroundColor: isSelected ? 'var(--neutral-50)' : 'var(--info-container-bg2)',
                   cursor: 'pointer',
                   transition: 'all 0.15s ease',
