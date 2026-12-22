@@ -24,6 +24,7 @@ import { getUserEmailForBankTransfer } from '../../../lib/kyc'
 import { copyToClipboard } from '../../../lib/clipboard'
 import { showIntercom } from '../../../lib/intercom'
 import { consoleError } from '../../../lib/logs'
+import { Fiats } from '../../../lib/types'
 import { prettyFiatAmount } from '../../../lib/format'
 import Header from '../../../components/Header'
 import Content from '../../../components/Content'
@@ -265,7 +266,7 @@ function BuyEsim({
             <ErrorMessage error={Boolean(error)} text={error} />
             <FlexCol gap='0.5rem'>
               <Text big bold>
-                {settings ? `${settings.price} ${priceCurrency}` : ''}
+                {settings ? prettyFiatAmount(price, priceCurrency as Fiats) : ''}
               </Text>
               {priceInUserFiat > 0 ? (
                 <TextSecondary>≈ {prettyFiatAmount(priceInUserFiat, config.fiat)}</TextSecondary>

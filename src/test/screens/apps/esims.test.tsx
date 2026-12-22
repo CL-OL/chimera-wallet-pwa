@@ -57,15 +57,15 @@ it('shows the price in USD with its value in the currency the user picked', asyn
   render(<Harness fiat={Fiats.EUR} />)
   fireEvent.click(await screen.findByRole('button', { name: 'Buy eSIM' }))
 
-  expect(screen.getByText('15 USD')).toBeInTheDocument()
-  expect(screen.getByText(/≈ €12\.00/)).toBeInTheDocument()
+  expect(screen.getByText('$15.00')).toBeInTheDocument()
+  expect(screen.getByText('≈ €12.00')).toBeInTheDocument()
 })
 
 it('shows only the USD price when the user already uses USD', async () => {
   render(<Harness fiat={Fiats.USD} />)
   fireEvent.click(await screen.findByRole('button', { name: 'Buy eSIM' }))
 
-  expect(screen.getByText('15 USD')).toBeInTheDocument()
+  expect(screen.getByText('$15.00')).toBeInTheDocument()
   expect(screen.queryByText(/≈/)).not.toBeInTheDocument()
 })
 
