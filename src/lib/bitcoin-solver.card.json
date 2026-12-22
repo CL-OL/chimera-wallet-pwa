@@ -19,22 +19,47 @@
       },
       "quote_asset": {
         "id": "arkade:bitcoin/asset:d4e095d6e9003607655a65936057a4db37e9cf2b3003d522ea121df5793f76a00000",
-        "name": "Arkade asset d4e095d6",
-        "ticker": "d4e095d6",
+        "name": "USDT",
+        "ticker": "USDT",
         "decimals": 6
       },
       "fee_bps": 30,
-      "price_feed": "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd",
+      "price_feed": "https://api.arkadewrap.com/price/btc-usdt",
       "price_feed_schema": {
         "type": "json",
-        "price_path": "/bitcoin/usd"
+        "price_path": "/bid"
       },
       "price_decimals": 2,
-      "min_base_amount": "1000",
-      "max_base_amount": "5000000",
+      "min_base_amount": "0",
+      "max_base_amount": "0",
       "min_quote_amount": "1000000",
       "max_quote_amount": "5000000000"
+    },
+    {
+      "base_asset": {
+        "id": "arkade:bitcoin/slip44:0",
+        "name": "Bitcoin",
+        "ticker": "BTC",
+        "decimals": 8
+      },
+      "quote_asset": {
+        "id": "arkade:bitcoin/asset:d4e095d6e9003607655a65936057a4db37e9cf2b3003d522ea121df5793f76a00000",
+        "name": "USDT",
+        "ticker": "USDT",
+        "decimals": 6
+      },
+      "fee_bps": 30,
+      "price_feed": "https://api.arkadewrap.com/price/btc-usdt",
+      "price_feed_schema": {
+        "type": "json",
+        "price_path": "/ask"
+      },
+      "price_decimals": 2,
+      "min_base_amount": "2200",
+      "max_base_amount": "5000000",
+      "min_quote_amount": "0",
+      "max_quote_amount": "0"
     }
   ],
-  "sig": "9d29fa2ae5dec62935671acc414aef3be5a604ef8fc58587878a5b912d11e2c66eb26dbbb4c4d9a7b36c300665271f9cbeaab6c16333ffc0a547599cebbb67c1"
+  "sig": "4320abb3f01ca6a78470a8189702b042f9b3bcb0c0cad48f5cdef6d8a5e0f550917761e728e56a9377a1db5dc2fc3bf3310fc8aa2ec942e645f8f9c0a5ec3fe2"
 }
