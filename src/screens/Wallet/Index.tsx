@@ -489,7 +489,6 @@ function FlowSheets(props: FlowSheetsProps) {
         onClose={props.onAssetClose}
         onSelect={(id) => props.onAsset(id as AssetSymbol)}
         options={receiveAssetOptions()}
-        selected={props.assetSymbol}
         title={t('components.assetNet.selectAsset')}
         searchable
       />
