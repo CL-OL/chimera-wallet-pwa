@@ -1,11 +1,11 @@
 {
   "version": 0,
-  "name": "my-solver",
+  "name": "typhoon-solver",
   "discovery_pubkey": "25d7bbb0d90766592957e017c157deed4c853c5768df62d707008d01cc079f98",
   "transports": {
     "nostr": {
       "relays": [
-        "wss://nostr.chimerawallet.com"
+        "wss://nostr.arkade.sh"
       ]
     }
   },
@@ -61,5 +61,5 @@
       "max_quote_amount": "0"
     }
   ],
-  "sig": "b675afc6da275751323509153d7dbf3699f2f1041e850546f6cb3a3e2b28765360a7194bb7956485447bbcea5a35b60a4e2c35a7e08300be60e02b3afe3bedbf"
+  "sig": "75ed33609c9870af4779d5e3c2c3a560e3d704dd00cc0b522528c512dd617a8ff21c0c3f2541e3b3bf49a080a5a5e0002df5ef464be93d48cf7ab8e0a86a91ad"
 }
