@@ -1,6 +1,6 @@
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BTC_ASSET_ID, findMarket, makeCachedFeedFetch, QUOTE_OPTIONS, validatePlan } from '@arkade-os/swap'
+import { BTC_ASSET_ID, findMarket, makeCachedFeedFetch, QUOTE_OPTIONS } from '@arkade-os/swap'
 import { useOfferQuote } from '@arkade-os/solver-discovery/react'
 import Header from '../../../components/Header'
 import Content from '../../../components/Content'
@@ -40,7 +40,7 @@ import {
   type AssetConfig,
   type AssetSymbol,
 } from '../../../lib/assets'
-import { getSolverOrigin, preFeeDisplayRate } from '../../../lib/swapMarkets'
+import { getSolverOrigin, preFeeDisplayRate, validateAssetSwapPlan } from '../../../lib/swapMarkets'
 import { amountDisplayCandidates, formatSwapRate } from '../../../lib/swapAmountFormat'
 import { fitFontSize, useFitBox } from '../../../hooks/useFitText'
 import UnverifiedBadge from '../../../components/UnverifiedBadge'
@@ -231,7 +231,7 @@ export default function AssetSwapForm({ onBack }: SwapFormProps) {
 
   const balanceAtomic = fromAsset?.balanceAtomic ?? BigInt(0)
   const exceedsBalance = Boolean(fromAsset && hasPositiveAmount && unitsToCents(amount, fromAsset.decimals) > balanceAtomic)
-  const planError = currentPlan ? validatePlan(currentPlan, balanceAtomic, aspInfo.dust) : undefined
+  const planError = currentPlan ? validateAssetSwapPlan(currentPlan, balanceAtomic, aspInfo.dust) : undefined
 
   const validationMessage = (): string | undefined => {
     // The success page keeps nothing to validate: the balance has just dropped
