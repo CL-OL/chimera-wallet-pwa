@@ -163,7 +163,7 @@
         "buyEsim": "Buy eSIM",
         "moreInfo": "More info",
         "buy": "Buy an eSIM",
-        "buyText": "You pay from this wallet. Once your payment is confirmed, your eSIM appears here with its installation instructions.",
+        "buyText": "You pay from this wallet. Every eSIM includes $10 in preloaded credit. Once your payment is confirmed, your eSIM appears here with its installation instructions.",
         "payWith": "Pay with",
         "lowBalance": "Not enough funds",
         "lowBalanceText": "Your {{asset}} balance is too low for this eSIM.",
